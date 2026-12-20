@@ -11,6 +11,7 @@ p{margin:6px 0}.mu{color:var(--mu)}.sm{font-size:12.5px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
 button,select,input,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:13px;padding:12px 16px;background:var(--card2);color:var(--tx);font-weight:650;min-height:44px}
+.fbtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:13px;padding:12px 16px;background:var(--card2);color:var(--tx);font-weight:650;font-size:16px;min-height:44px;margin:0}.fbtn.pri{background:var(--acc);color:#000}.fbtn input{display:none}
 button.pri{background:var(--acc);color:var(--onacc);font-weight:800}
 button.red{background:var(--red);color:#fff}
 button.ghost{background:transparent;border:1px solid var(--line)}
@@ -263,7 +264,7 @@ function buildWorkout(mins,focus,level,statusOf){
 const sumSecs=s=>s.reduce((a,x)=>a+x.secs,0);
 /* ====== Estado ====== */
 const KEY='dojo.kick.v1';
-const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[]});
+const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
 let S=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===1){S={...DEF(),...o,profile:{...DEF().profile,...o.profile}}}}}catch(e){}
 if(!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -701,6 +702,43 @@ const TESTS=[
  ['energy','Energia no dia a dia (1 a 5)','/5',1,'De 1 (sem energia) a 5 (muita energia).'],
  ['aches','Dores no corpo (1 a 5)','/5',-1,'De 1 (nenhuma) a 5 (muitas). Inclui costas, ombros, joelhos.']];
 const testVal=(t,k)=>k==='hrRec'?(num(t.v.hrEnd)!=null&&num(t.v.hrAfter)!=null?t.v.hrEnd-t.v.hrAfter:null):num(t.v[k]);
+
+/* ====== v1.4: avaliação postural por IA (no próprio aparelho) ====== */
+let PZM=null;
+async function poseModel(){if(PZM)return PZM;const base=new URL('mp/',document.baseURI).href;const V=await import(base+'vision_bundle.mjs');const fs=await V.FilesetResolver.forVisionTasks(base+'wasm');
+ PZM=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'pose_landmarker_lite.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:1});return PZM}
+const deg=r=>r*180/Math.PI,r1=x=>Math.round(x*10)/10;
+function pzMetrics(lm,W,H,view){const P=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility??1});
+ if(view==='side'){const L=[7,11,23,25,27].reduce((a,i)=>a+(lm[i].visibility??1),0),R=[8,12,24,26,28].reduce((a,i)=>a+(lm[i].visibility??1),0),o=L>=R?0:1;
+  const ear=P(7+o),sh=P(11+o),hip=P(23+o),kn=P(25+o),an=P(27+o),nose=P(0),face=Math.sign(nose.x-ear.x)||1,ht=Math.max(1,an.y-ear.y);
+  const ang=(a,b)=>deg(Math.atan2((a.x-b.x)*face,b.y-a.y));const off=p=>r1((p.x-an.x)*face/ht*100);
+  return {neck:r1(ang(ear,sh)),trunk:r1(ang(sh,hip)),earOff:off(ear),shOff:off(sh),hipOff:off(hip),kneeOff:off(kn),side:o?'direito':'esquerdo'}}
+ const ls=P(11),rs=P(12),lh=P(23),rh=P(24),le=P(7),re=P(8),la=P(27),ra=P(28),ht=Math.max(1,(la.y+ra.y)/2-(le.y+re.y)/2);
+ const tilt=(l,r)=>r1(deg(Math.atan2(r.y-l.y,Math.abs(l.x-r.x))));// >0: lado direito mais baixo
+ return {shTilt:tilt(ls,rs),hipTilt:tilt(lh,rh),headTilt:tilt(le,re),shift:r1(((ls.x+rs.x)/2-(la.x+ra.x)/2)/ht*100)}}
+const PZD={side:[['neck','Cabeça à frente do ombro','°','Ângulo entre a vertical e a linha ombro-orelha. Perto de 0 = orelha por cima do ombro.',[10,20]],['trunk','Tronco inclinado','°','Ombro à frente (+) ou atrás (−) da anca.',[5,10]],['earOff','Orelha em relação ao tornozelo','% altura','Linha de prumo: com boa postura, orelha, ombro, anca e joelho ficam perto da vertical do tornozelo.',[6,10]],['shOff','Ombro em relação ao tornozelo','% altura','',[6,10]],['hipOff','Anca em relação ao tornozelo','% altura','',[5,9]],['kneeOff','Joelho em relação ao tornozelo','% altura','',[4,8]]],
+ front:[['shTilt','Ombros desnivelados','°','Positivo = ombro direito mais baixo.',[2,4]],['hipTilt','Bacia desnivelada','°','Positivo = anca direita mais baixa.',[2,4]],['headTilt','Cabeça inclinada','°','Positivo = cabeça inclinada para a direita.',[3,6]],['shift','Tronco desviado para o lado','% altura','Centro dos ombros em relação ao centro dos pés.',[2,4]]]};
+const pzLvl=(x,t)=>{const a=Math.abs(x);return a<=t[0]?['ok','#4caf50','dentro do esperado']:a<=t[1]?['mid','#ffb300','ligeiro']:['hi','#ef5350','a acompanhar']};
+function pzDraw(cv,img,lm,view){const W=img.width,H=img.height,sc=Math.min(1,680/W);cv.width=W*sc;cv.height=H*sc;const c=cv.getContext('2d');c.drawImage(img,0,0,cv.width,cv.height);
+ const X=i=>lm[i].x*cv.width,Y=i=>lm[i].y*cv.height;c.lineWidth=Math.max(2,cv.width/200);c.strokeStyle='#ff7a1a';c.fillStyle='#fff';
+ for(const [a,b] of [[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[7,11],[8,12]]){c.beginPath();c.moveTo(X(a),Y(a));c.lineTo(X(b),Y(b));c.stroke()}
+ for(const i of [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28]){c.beginPath();c.arc(X(i),Y(i),c.lineWidth*1.6,0,7);c.fill()}
+ c.setLineDash([8,6]);c.strokeStyle='#4fc3f7';c.beginPath();if(view==='side'){const vis=i=>lm[i].visibility??1,o=(vis(27)+vis(25))>=(vis(28)+vis(26))?0:1,x=X(27+o);c.moveTo(x,0);c.lineTo(x,cv.height)}else{const x=(X(27)+X(28))/2;c.moveTo(x,0);c.lineTo(x,cv.height);c.moveTo(0,Y(11));c.lineTo(cv.width,Y(11))}c.stroke();c.setLineDash([])}
+function pzRows(view,m){return PZD[view].map(([k,n,u,d,t])=>{const l=pzLvl(m[k],t);return `<div style="border-top:1px solid #333;padding:6px 0"><div class="row" style="justify-content:space-between"><b class="sm">${n}</b><span class="sm"><b>${fmtKg(m[k])}</b> ${u} <span style="color:${l[1]}">● ${l[2]}</span></span></div>${d?`<span class="mu sm">${esc(d)}</span>`:''}</div>`}).join('')}
+async function pzAnalyse(file,view){ui.sheet={type:'posture',view,state:'loading'};sheet();
+ try{const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();let pm;try{pm=await poseModel()}catch(e){ui.sheet={type:'posture',view,state:'nomodel',err:String(e&&e.message||e)};sheet();URL.revokeObjectURL(url);return}
+  const r=pm.detect(img),lm=r&&r.landmarks&&r.landmarks[0];if(!lm){ui.sheet={type:'posture',view,state:'noperson'};sheet();URL.revokeObjectURL(url);return}
+  const m=pzMetrics(lm,img.width,img.height,view);ui.sheet={type:'posture',view,state:'done',m};sheet();const cv=$('pzcv');if(cv)pzDraw(cv,img,lm,view);URL.revokeObjectURL(url)}
+ catch(e){ui.sheet={type:'posture',view,state:'error',err:String(e&&e.message||e)};sheet()}}
+function postureSheet(sh){const vn=sh.view==='side'?'de lado':'de frente';let b='';
+ if(sh.state==='loading')b=`<p>A analisar a foto ${vn}… Na primeira vez descarrega o modelo (cerca de 20 MB) e pode demorar.</p>`;
+ else if(sh.state==='nomodel')b=`<p>Não foi possível carregar a análise neste sítio.</p><p class="mu sm">Abre a app no Chrome pelo link do GitHub (https://brunokrd-a11y.github.io/Dojo-kick-/) e tenta outra vez.</p>`;
+ else if(sh.state==='noperson')b=`<p>Não encontrei uma pessoa inteira na foto.</p><p class="mu sm">Tira outra com o corpo todo visível, da cabeça aos pés, com boa luz.</p>`;
+ else if(sh.state==='error')b=`<p>A análise falhou.</p><p class="mu sm">${esc(sh.err||'')}</p>`;
+ else b=`<canvas id="pzcv" style="width:100%;border-radius:12px;background:#000"></canvas>${pzRows(sh.view,sh.m)}<p class="mu sm">Estimativa a partir de uma foto, não é um diagnóstico. Os limites a verde, amarelo e vermelho são indicativos; o mais útil é comparares contigo próprio ao longo do tempo. A foto não é guardada nem enviada: só os números.</p><button class="pri wide" data-act="pzSave">Guardar resultado</button>`;
+ return `<div class="modal"><div><h2>Avaliação postural ${vn}</h2>${b}<div class="row" style="margin-top:8px"><button class="grow" data-act="closeSheet">${sh.state==='done'?'Descartar':'Fechar'}</button>${sh.state!=='loading'?`<label class="fbtn grow">Outra foto<input type="file" accept="image/*" data-act="pzFile" data-v="${sh.view}"></label>`:''}</div></div></div>`}
+function postureCard(){const L=S.posture||[];const hist=v=>{const a=L.filter(x=>x.view===v);if(!a.length)return '';const f=a[0].m,l=a[a.length-1].m;return `<h3>${v==='side'?'De lado':'De frente'} · ${a.length} ${a.length===1?'avaliação':'avaliações'}</h3>${PZD[v].slice(0,v==='side'?2:4).map(([k,n,u,,t])=>`<div class="row" style="justify-content:space-between"><span class="sm">${n}</span><span class="sm">${a.length>1?fmtKg(f[k])+' → ':''}<b style="color:${pzLvl(l[k],t)[1]}">${fmtKg(l[k])}</b> ${u}</span></div>`).join('')}`};
+ return `<div class="card" id="pz"><h2>Avaliação postural (IA)</h2><p class="mu sm">Tira uma foto de corpo inteiro: telemóvel à altura da anca, a 2 ou 3 metros, roupa justa, de pé e descontraído, a olhar em frente. Pede ajuda a alguém ou usa o temporizador da câmara. A análise é feita no telemóvel e a foto não sai dele.</p>${hist('side')}${hist('front')}<div class="row"><label class="fbtn pri grow">📷 De lado<input type="file" accept="image/*" data-act="pzFile" data-v="side"></label><label class="fbtn grow">📷 De frente<input type="file" accept="image/*" data-act="pzFile" data-v="front"></label></div></div>`}
 function evoCards(){const L=S.tests||[],f=L[0],l=L[L.length-1];
  let tt=`<div class="card" id="evo"><h2>Testes de evolução</h2><p class="mu sm">Uma vez por mês, ao fim de um dia de descanso. Medem força, resistência, condição cardiorrespiratória, mobilidade e postura.</p>`;
  if(L.length){const rows=[...TESTS.filter(t=>t[0]!=='hrEnd'&&t[0]!=='hrAfter').slice(0,4),['hrRec','Descida da pulsação em 1 min','bpm',1],...TESTS.filter(t=>!['pushups','pullups','plank','rope','hrEnd','hrAfter'].includes(t[0]))].filter(t=>L.some(x=>testVal(x,t[0])!=null));
@@ -711,7 +749,7 @@ function evoCards(){const L=S.tests||[],f=L[0],l=L[L.length-1];
  const wk={};for(const s of S.sessions)if(s.load){const w=weekStart(parse(s.date));wk[w]=(wk[w]||0)+s.load}const ws=Object.keys(wk).sort().slice(-8),mx=Math.max(1,...ws.map(w=>wk[w]));
  const rp=S.sessions.filter(s=>s.rpe).slice(-10);
  const ld=ws.length?`<div class="card"><h2>Carga de treino</h2><p class="mu sm">Esforço (1 a 10) × minutos, por semana. Subidas bruscas aumentam o risco de lesão e de cansaço.</p>${ws.map(w=>`<div class="row"><span class="mu sm" style="width:64px">${fmt(w).slice(0,6)}</span><div class="bar grow"><i style="width:${wk[w]/mx*100}%"></i></div><span class="sm">${wk[w]}</span></div>`).join('')}<p class="mu sm">Esforço médio dos últimos ${rp.length} treinos: <b>${fmtKg(rp.reduce((a,s)=>a+s.rpe,0)/rp.length)}</b>/10 · nível atual ${S.profile.level}/5.</p></div>`:'';
- return tt+ld+fz}
+ return tt+postureCard()+ld+fz}
 function testsSheet(){const L=S.tests||[],l=L[L.length-1];return `<div class="modal"><div><h2>Testes de evolução</h2><p class="mu sm">Aquece 5 minutos antes. Faz os que conseguires; podes deixar campos vazios. Faz sempre da mesma forma para poderes comparar.</p>${TESTS.map(t=>`<label>${esc(t[1])} <span class="mu">(${t[2]})</span><input id="tv_${t[0]}" inputmode="decimal" placeholder="${l&&l.v[t[0]]!=null?'último: '+fmtKg(l.v[t[0]]):''}"><span class="mu sm" style="display:block;font-weight:400">${esc(t[4])}</span></label>`).join('')}<div class="row"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="testSave">Guardar testes</button></div></div></div>`}
 function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
  const exs=sh.exs||[],strength=exs.length>0,kick=!strength&&sh.cat!=='mob';
@@ -729,6 +767,7 @@ function addSession(o){S.sessions.push({id:uid(),date:today(),minutes:o.minutes,
 function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='feedback')m.innerHTML=fbSheet(sh);
  if(sh.type==='tests')m.innerHTML=testsSheet();
+ if(sh.type==='posture')m.innerHTML=postureSheet(sh);
  if(sh.type==='manual')m.innerHTML=`<div class="modal"><div><h2>Registar treino</h2><label>Minutos<input id="mm" type="number" inputmode="numeric" value="20"></label><label>O que fizeste?<input id="mt" placeholder="Ex.: aula na escola, saco, corrida"></label><div class="row"><button class="ghost grow" data-act="sheetClose">Cancelar</button><button class="pri grow" data-act="manualSave">Guardar</button></div></div></div>`;
  if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><div class="row"><input id="cdate" type="date" value="${today()}" style="width:auto"><button class="pri" data-act="classAdd">Adicionar</button></div><p class="mu sm">Só contam 12 aulas por mês no cálculo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='kw'){const w=KW.find(x=>x.id===sh.id),rs=wRounds(w),fav=(S.favs||[]).includes(w.id);m.innerHTML=`<div class="modal"><div><h2>${esc(w.n)}</h2><p class="mu">${esc(w.d)}</p><p><b>${kwMins(w.id)} min</b> · ${w.type==='pairs'?`${w.sets} séries de cada, aos pares (30 s entre os dois, ${w.rr} s entre séries)`:w.type?kwSub(w):`${w.warm} min de aquecimento · ${rs.length} rounds de ${mmss(w.r)} com ${w.rest} s de descanso · ${w.cool||2} min de retorno à calma`}</p>${rs.map((r,i)=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(r[2])}" data-l="${esc(r[0])}"><i class="thumb" style="width:46px;height:46px">${figSVG(r[2],true)}</i><span>${i+1}. ${esc(r[0])} <span class="mu">ⓘ</span><br><span class="mu sm">${esc(r[1])}</span></span></span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="pri grow" data-act="kwStart" data-v="${w.id}">▶ Começar</button><button data-act="kwFav" data-v="${w.id}">${fav?'★ Favorito':'☆ Favorito'}</button></div><button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
@@ -783,6 +822,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   ui.sheet=null;sheet();ui.tab='hoje';render();toast(lv1>lv0?`Treino guardado. Subiste para o nível ${lv1}/5.`:lv1<lv0?`Treino guardado. Próximos treinos mais leves (nível ${lv1}/5).`:'Treino guardado. Bom trabalho!');break}
  case 'tests':{ui.sheet={type:'tests'};sheet();break}
  case 'closeSheet':{ui.sheet=null;sheet();break}
+ case 'pzSave':{const sh=ui.sheet;S.posture=S.posture||[];S.posture.push({id:uid(),date:today(),view:sh.view,m:sh.m});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Avaliação guardada');break}
  case 'testSave':{const v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Testes guardados');break}
  case 'manual':ui.sheet={type:'manual'};sheet();break;
  case 'manualSave':{const mn=Math.max(1,Math.min(300,Math.floor(Number($('mm').value)||0)));if(!mn)break;addSession({minutes:mn,title:($('mt').value||'Treino manual').slice(0,80)});ui.sheet=null;sheet();render();break}
@@ -825,6 +865,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'vidShare':{const sh=ui.sheet;const blob=sh.blob||await IDB.get(sh.id);try{const f=new File([blob],'tecnica.'+(blob.type.includes('image')?'jpg':'mp4'),{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'DOJO Kick'});else toast('Partilha indisponível neste navegador')}catch(err){}break}
  }});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,p=S.profile;
+ if(a==='pzFile'){const f=t.files&&t.files[0];t.value='';if(f)pzAnalyse(f,t.dataset.v);return}
  if(a==='setBelt'){if(p.belt!==t.value)p.prevClasses=0;p.belt=t.value;save();render()}
  else if(a==='prevClasses'){const n=Math.floor(Number(t.value));p.prevClasses=n>=0&&n<=500?n:0;save();render()}
  else if(a==='setBeltDate'){p.beltDate=t.value;save();render()}
