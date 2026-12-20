@@ -264,7 +264,7 @@ function buildWorkout(mins,focus,level,statusOf){
 const sumSecs=s=>s.reduce((a,x)=>a+x.secs,0);
 /* ====== Estado ====== */
 const KEY='dojo.kick.v1';
-const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
+const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,testSnooze:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
 let S=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===1){S={...DEF(),...o,profile:{...DEF().profile,...o.profile}}}}}catch(e){}
 if(!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -451,9 +451,9 @@ function vVideos(){const L=S.classVids||[],f=ui.vcat||'todos',shown=f==='todos'?
 /* ====== UI ====== */
 let ui={tab:'hoje',cat:'kick',pers:false,steps:false,exT:null,mins:null,focus:null,energy:0,sheet:null};
 const $=id=>document.getElementById(id);
-function defaultMins(){const p=S.profile;if(new Date().getDay()===p.longDay)return p.longMins;const f=dayFocus();return f.startsWith('forca')?(p.strMins||20):f==='mobilidade'?(p.mobMins||15):10}
+function defaultMins(){const p=S.profile;if(goalsMode())return recommend().mins;if(new Date().getDay()===p.longDay)return p.longMins;const f=dayFocus();return f.startsWith('forca')?(p.strMins||20):f==='mobilidade'?(p.mobMins||15):10}
 function curLevel(){return Math.max(1,Math.min(5,S.profile.level+ui.energy))}
-function curFocus(){return ui.focus||dayFocus()}
+function curFocus(){return ui.focus||(goalsMode()?recommend().focus:dayFocus())}
 function curMins(){return ui.mins??defaultMins()}
 /* ====== Exportar cópia: dentro do Claude usa a capacidade downloads; fora, descarga normal ====== */
 let DLS;const inClaude=!!(window.claude&&window.claude.use);
@@ -476,15 +476,48 @@ function render(){
  const t=ui.tab;$('nav').innerHTML=[['hoje','Hoje'],['timer','Treinos'],['videos','Vídeos'],['cinto','Cinto'],['exame','Exame'],['registo','Registo'],['mais','Mais']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('');
  $('app').innerHTML=({hoje:vToday,timer:vTimer,videos:vVideos,cinto:vBelt,exame:vExam,registo:vLog,mais:vMore}[t])();
 }
+
+/* ====== v1.5: objetivos, disponibilidade e treino do dia ====== */
+const GOALS=[['exame','Passar no próximo exame',{kick:1}],['tecnica','Técnica de kickboxing',{kick:1}],['forca','Força',{forca:1}],['resist','Resistência e cardio',{cond:1}],['flex','Flexibilidade',{mob:1}],['postura','Postura',{mob:1}],['defin','Definição e peso',{forca:.7,cond:.7}]];
+const DAYN=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const goalsMode=()=>(S.profile.goals||[]).length>0;
+function legacyMins(g){const p=S.profile;if(g===p.longDay)return p.longMins;const f=SCHED[g];return f.startsWith('forca')?(p.strMins||20):f==='mobilidade'?(p.mobMins||15):10}
+function availOf(g){const a=S.profile.avail;return a&&a[g]!=null?a[g]:legacyMins(g)}
+function sesCat(s){return s.cat||(/^Força/.test(s.title||'')?'forca':/^Mobilidade/.test(s.title||'')?'mob':/^Condição/.test(s.title||'')?'cond':'kick')}
+function testsDue(){const p=S.profile,lt=(S.tests||[]).slice(-1)[0];if(p.testSnooze&&p.testSnooze>today())return false;return !lt||daysAgo(lt.date)>=28}
+const TCAT={forca:['pushups','pullups','plank'],cond:['rope','hrRec','hrRest'],mob:['kneeR','kneeL','reach','wall']};
+function recommend(){const p=S.profile,g=new Date().getDay(),mins=availOf(g),ss=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)),last=ss[ss.length-1];
+ const tired=last&&daysAgo(last.date)<=1&&(last.rpe||0)>=8,pain=last&&daysAgo(last.date)<=2&&last.pain==='forte';
+ if(!mins)return {rest:true,mins:10,focus:'mobilidade',why:[`${DAYN[g]} está marcado como dia sem treino. Se te apetecer, 10 minutos de mobilidade ajudam a recuperar.`]};
+ if(testsDue()&&mins>=15&&!tired&&!pain&&!ui.skipTests){const lt=(S.tests||[]).slice(-1)[0];return {tests:true,mins,focus:'mobilidade',why:[lt?`Os últimos testes foram há ${daysAgo(lt.date)} dias. Repetir de 4 em 4 semanas mostra a evolução e ajusta as sugestões.`:'Ainda não tens testes. São o ponto de partida para a app escolher os treinos certos para ti.']}}
+ if(pain)return {mins:Math.min(mins,15),focus:'mobilidade',why:['Registaste dor forte no último treino: hoje só mobilidade leve.']};
+ const sc={kick:.5,forca:.5,mob:.5,cond:.5},why={kick:[],forca:[],mob:[],cond:[]};
+ (p.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(!G)return;for(const [c,w] of Object.entries(G[2])){sc[c]+=[3,2,1][i]*w;if(i===0)why[c].push('É o teu objetivo principal ('+G[1].toLowerCase()+').');else why[c].push('Faz parte dos teus objetivos ('+G[1].toLowerCase()+').')}});
+ const tgt={kick:2,forca:3,mob:3,cond:4};for(const c in sc){const l=ss.filter(s=>sesCat(s)===c).pop(),d=l?daysAgo(l.date):99;sc[c]+=Math.min(2,d/tgt[c]);if(d>=tgt[c]+1)why[c].push(l?`Há ${d} dias que não fazes ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]}.`:`Ainda não fizeste ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]}.`);if(last&&daysAgo(last.date)<=1&&sesCat(last)===c)sc[c]*=.6}
+ const T=S.tests||[];if(T.length>=2){const a=T[T.length-2],b=T[T.length-1];for(const c in TCAT){let n=0;for(const k of TCAT[c]){const t=k==='hrRec'?['hrRec','Descida da pulsação','',1]:TESTS.find(x=>x[0]===k),va=testVal(a,k),vb=testVal(b,k);if(va==null||vb==null)continue;if((vb-va)*t[3]<=0){n++;if(n<=2)why[c].push(`${t[1]}: não melhorou no último teste.`)}}sc[c]+=Math.min(1.5,n*.5)}}
+ if(tired){sc.forca*=.5;sc.cond*=.5;sc.kick*=.7;sc.mob+=1.5;why.mob.unshift('O último treino foi muito duro (esforço '+last.rpe+'/10): hoje convém recuperar.')}
+ let exam=false;if((p.goals||[]).includes('exame')){const bs=beltStatus(p,S.classes);if(bs&&bs.eligible){const dd=Math.round((parse(bs.eligible)-parse(today()))/864e5);if(bs.ready||(dd<=45&&bs.missing<=8)){exam=true;sc.kick+=1;why.kick.unshift(bs.ready?'Já cumpres o tempo e as aulas para o exame: treina as técnicas do exame.':`Faltam ${Math.max(0,dd)} dias para poderes ir a exame.`)}}}
+ const c=Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0];let focus;
+ if(c==='forca'){const l=ss.filter(s=>sesCat(s)==='forca').pop();focus=l&&/Força A/.test(l.title||'')?'forcaB':'forcaA'}
+ else if(c==='mob')focus='mobilidade';else if(c==='cond')focus='condicao';
+ else if(exam)focus='exame';else{const ks=['maos','pernas','defesa','combos'];focus=ks.map(f=>{const l=ss.filter(s=>(s.title||'').startsWith(FOCUSNAME[f])).pop();return [f,l?l.date:'']}).sort((x,y)=>x[1].localeCompare(y[1]))[0][0]}
+ return {focus,mins,cat:c,why:why[c].slice(0,3),scores:sc}}
+function goalsCard(){if(goalsMode())return '';return `<div class="card" id="goalsOn"><h2>Define os teus objetivos</h2><p class="mu sm">Escolhe até 3 objetivos e quanto tempo tens em cada dia. A app passa a escolher o treino de cada dia com base nisso, nos teus testes e no teu registo.</p><button class="pri" data-act="goalsEdit">Definir objetivos</button></div>`}
+function testDueCard(r){if(!testsDue()||(r&&r.tests))return '';const lt=(S.tests||[]).slice(-1)[0];return `<div class="card warn" id="testDue"><h2>Está na hora dos testes</h2><p class="mu sm">${lt?`Os últimos foram há ${daysAgo(lt.date)} dias.`:'Ainda não fizeste os testes de evolução.'} Demoram cerca de 15 minutos e incluem a foto para a avaliação postural.</p><div class="row"><button class="pri grow" data-act="tests">Fazer agora</button><button class="grow" data-act="testSnooze">Daqui a 3 dias</button></div></div>`}
+function heroAlt(r){if(!r)return '';if(r.tests)return `<div class="hero" id="heroTests"><div class="mu sm">Treino do dia</div><h2 style="margin-top:8px">Dia de testes de evolução</h2><p class="mu sm">${esc(r.why[0])}</p><p class="mu sm">Faz os testes (cerca de 15 min) e depois, se quiseres, a avaliação postural no Registo.</p><button class="pri big wide" data-act="tests">Fazer os testes</button><button class="ghost wide" data-act="skipTests" style="margin-top:6px">Hoje não: mostrar o treino</button></div>`;return ''}
+function whyHTML(r){if(!r||!r.why||!r.why.length)return '';return `<div class="why sm" style="text-align:left;margin:6px 0"><b>Porquê este treino:</b><ul style="margin:4px 0 0 18px;padding:0">${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+function goalsSheet(sh){const g=sh.g,av=sh.av;return `<div class="modal"><div><h2>Objetivos e disponibilidade</h2><p class="mu sm">Toca nos objetivos por ordem de importância (até 3).</p><div class="chips">${GOALS.map(([k,n])=>{const i=g.indexOf(k);return `<span class="chip ${i>=0?'on':''}" data-act="goalTog" data-v="${k}">${i>=0?(i+1)+'. ':''}${esc(n)}</span>`}).join('')}</div>
+ <h3>Minutos disponíveis por dia</h3><p class="mu sm">0 = dia de descanso.</p>${[1,2,3,4,5,6,0].map(d=>`<div class="row" style="justify-content:space-between;align-items:center"><span>${DAYN[d]}</span><select data-act="avSel" data-v="${d}" style="width:110px">${[0,5,10,15,20,30,45,60].map(m=>`<option value="${m}" ${av[d]===m?'selected':''}>${m?m+' min':'descanso'}</option>`).join('')}</select></div>`).join('')}
+ <div class="row" style="margin-top:10px"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="goalsSave">Guardar</button></div></div></div>`}
 function vToday(){
- const p=S.profile,ref=today(),wk=weekCount(S.sessions,ref),act=activeDays(S.sessions),isLong=new Date().getDay()===p.longDay;
+ const p=S.profile,ref=today(),wk=weekCount(S.sessions,ref),act=activeDays(S.sessions),isLong=!goalsMode()&&new Date().getDay()===p.longDay,rec=goalsMode()&&!ui.focus&&ui.mins==null?recommend():null,alt=heroAlt(rec);
  const mins=curMins(),focus=curFocus(),steps=buildWorkout(mins,focus,curLevel(),statusOf);const works=steps.filter(s=>s.kind==='work');
  const ws=parse(weekStart(new Date()));const days=['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i));return `<div>${l}<b class="${act.has(d)?'on':''} ${d===ref?'today':''}">${act.has(d)?'✓':parse(d).getDate()}</b></div>`}).join('');
  const bs=beltStatus(p,S.classes);const nb=nextBelt(p.belt);
  const themeCard=`<div class="card"><b>Escolhe o aspeto da app</b><p class="mu sm">Podes mudar quando quiseres em Mais, no cartão Aspeto.</p><div class="row"><button class="grow" data-act="theme" data-v="laranja" style="background:#0a0a0a;border:2px solid #ff7a1a;color:#ff7a1a">Preto e laranja</button><button class="grow" data-act="theme" data-v="dourado" style="background:#0a0a0a;border:2px solid #d9ac3c;color:#d9ac3c">Preto e dourado</button></div></div>`;
- return `<h1>Hoje</h1>${!p.themeSet?themeCard:''}
- <div class="hero"><div class="mu sm">${esc(MSG[(parse(ref).getDate()+parse(ref).getMonth())%MSG.length])}</div>
- <h2 style="margin-top:8px">${isLong?'Treino longo · ':''}${esc(FOCUSNAME[focus])}</h2>
+ return `<h1>Hoje</h1>${!p.themeSet?themeCard:''}${goalsCard()}${testDueCard(rec)}${alt}
+ <div class="hero" ${alt?'style="display:none"':''}><div class="mu sm">${esc(MSG[(parse(ref).getDate()+parse(ref).getMonth())%MSG.length])}</div>
+ <h2 style="margin-top:8px">${rec&&rec.rest?'Dia de descanso · ':''}${isLong?'Treino longo · ':''}${esc(FOCUSNAME[focus])}</h2>${whyHTML(rec)}
  <div class="fig">${figAnim(works[0]?works[0].img:'guard')}</div>
  <p class="mu">${works[0]&&works[0].set?`${mins} min · ${new Set(works.map(w=>w.ex)).size} exercícios · ${works.length} séries`:focus==='mobilidade'?`${mins} min · ${new Set(works.map(w=>w.ex)).size} posições`:`${mins} min · ${works.length} rounds de ${mmss(works[0]?.secs||0)}`} · nível ${curLevel()}/5</p>${works[0]&&works[0].set?`<p class="mu sm">${[...new Set(works.map(w=>w.ex))].map(x=>esc(EX[x].n)).join(' · ')}</p>`:''}
  <button class="pri big wide" data-act="startWorkout">▶ Começar treino</button></div>
@@ -572,6 +605,7 @@ function vLog(){
 function vMore(){
  const p=S.profile;const stale=!p.lastBackup||(Date.now()-new Date(p.lastBackup).getTime())>14*864e5&&S.sessions.length>0;
  return `<h1>Mais</h1>
+ <div class="card" id="goalsMais"><h2>Objetivos e disponibilidade</h2>${goalsMode()?`<p class="sm">${p.goals.map((k,i)=>(i+1)+'. '+esc(GOALS.find(x=>x[0]===k)[1])).join(' · ')}</p><p class="mu sm">${[1,2,3,4,5,6,0].map(d=>DAYN[d].slice(0,3)+' '+(availOf(d)||'—')).join(' · ')}</p>`:'<p class="mu sm">Ainda não definiste objetivos. Sem eles, a app segue o plano semanal fixo.</p>'}<button data-act="goalsEdit">${goalsMode()?'Mudar':'Definir objetivos'}</button></div>
  <div class="card"><h2>Aspeto</h2><div class="row"><button class="grow" data-act="theme" data-v="laranja" style="background:#0a0a0a;border:2px solid #ff7a1a;color:#ff7a1a">${p.theme!=='dourado'?'✓ ':''}Preto e laranja</button><button class="grow" data-act="theme" data-v="dourado" style="background:#0a0a0a;border:2px solid #d9ac3c;color:#d9ac3c">${p.theme==='dourado'?'✓ ':''}Preto e dourado</button></div></div>
  <div class="card"><h2>Plano da semana</h2><label>Dias ativos por semana (meta)<select id="m_goal" data-act="goal">${[2,3,4,5,6,7].map(n=>`<option ${p.goal===n?'selected':''}>${n}</option>`).join('')}</select></label>
  <div class="row"><label class="grow">Dia do treino longo<select id="m_long" data-act="longDay">${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'].map((d,i)=>`<option value="${i}" ${p.longDay===i?'selected':''}>${d}</option>`).join('')}</select></label><label class="grow">Duração<select id="m_longm" data-act="longMins">${[30,45,60].map(n=>`<option ${p.longMins===n?'selected':''}>${n}</option>`).join('')}</select></label></div>
@@ -681,7 +715,7 @@ function smartTips(){const T=[],ss=[...S.sessions].sort((a,b)=>a.date.localeComp
  const wk=ss.filter(s=>s.load&&daysAgo(s.date)<7).reduce((a,s)=>a+s.load,0),pv=ss.filter(s=>s.load&&daysAgo(s.date)>=7&&daysAgo(s.date)<35),avg=pv.reduce((a,s)=>a+s.load,0)/4;
  if(pv.length>=4&&avg>0&&wk>1.5*avg)T.push({t:`Esta semana já levas ${Math.round(wk/avg*100-100)}% mais carga do que a média das 4 semanas anteriores. Hoje prefere um treino leve ou de mobilidade.`,v:'mob',b:'Mobilidade'});
  if(ss.length>=3)for(const [c,n] of [['forca','força'],['mob','mobilidade']]){const l=ss.filter(s=>s.cat===c||(c==='forca'&&/^Força/.test(s.title||''))||(c==='mob'&&/^Mobilidade/.test(s.title||''))).pop(),d=l?daysAgo(l.date):99;if(d>=8){T.push({t:l?`Há ${d} dias que não fazes ${n}. Um treino curto hoje mantém o equilíbrio da semana.`:`Ainda não registaste nenhum treino de ${n}. Experimenta um curto hoje.`,v:c,b:c==='forca'?'Força':'Mobilidade'});break}}
- const lt=(S.tests||[]).slice(-1)[0];if(ss.length>=3&&(!lt||daysAgo(lt.date)>=28))T.push({t:lt?`Já passaram ${daysAgo(lt.date)} dias desde os últimos testes. Repete-os para veres a evolução (cerca de 15 min).`:'Faz os testes de evolução (cerca de 15 min) para teres um ponto de partida objetivo.',act:'tests',b:'Fazer testes'});
+
  return T.slice(0,2)}
 function tipCard(){const T=smartTips();if(!T.length)return '';return `<div class="card" id="tips"><h2>Sugestão de hoje</h2>${T.map(x=>`<p class="sm" style="margin:6px 0">${esc(x.t)}</p><button class="sm" data-act="${x.act||'cat'}" ${x.v?`data-v="${x.v}"`:''}>${esc(x.b)}</button>`).join('')}</div>`}
 const TESTS=[
@@ -769,6 +803,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='feedback')m.innerHTML=fbSheet(sh);
  if(sh.type==='tests')m.innerHTML=testsSheet();
  if(sh.type==='posture')m.innerHTML=postureSheet(sh);
+ if(sh.type==='goals')m.innerHTML=goalsSheet(sh);
  if(sh.type==='manual')m.innerHTML=`<div class="modal"><div><h2>Registar treino</h2><label>Minutos<input id="mm" type="number" inputmode="numeric" value="20"></label><label>O que fizeste?<input id="mt" placeholder="Ex.: aula na escola, saco, corrida"></label><div class="row"><button class="ghost grow" data-act="sheetClose">Cancelar</button><button class="pri grow" data-act="manualSave">Guardar</button></div></div></div>`;
  if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><div class="row"><input id="cdate" type="date" value="${today()}" style="width:auto"><button class="pri" data-act="classAdd">Adicionar</button></div><p class="mu sm">Só contam 12 aulas por mês no cálculo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='kw'){const w=KW.find(x=>x.id===sh.id),rs=wRounds(w),fav=(S.favs||[]).includes(w.id);m.innerHTML=`<div class="modal"><div><h2>${esc(w.n)}</h2><p class="mu">${esc(w.d)}</p><p><b>${kwMins(w.id)} min</b> · ${w.type==='pairs'?`${w.sets} séries de cada, aos pares (30 s entre os dois, ${w.rr} s entre séries)`:w.type?kwSub(w):`${w.warm} min de aquecimento · ${rs.length} rounds de ${mmss(w.r)} com ${w.rest} s de descanso · ${w.cool||2} min de retorno à calma`}</p>${rs.map((r,i)=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(r[2])}" data-l="${esc(r[0])}"><i class="thumb" style="width:46px;height:46px">${figSVG(r[2],true)}</i><span>${i+1}. ${esc(r[0])} <span class="mu">ⓘ</span><br><span class="mu sm">${esc(r[1])}</span></span></span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="pri grow" data-act="kwStart" data-v="${w.id}">▶ Começar</button><button data-act="kwFav" data-v="${w.id}">${fav?'★ Favorito':'☆ Favorito'}</button></div><button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
@@ -823,8 +858,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   ui.sheet=null;sheet();ui.tab='hoje';render();toast(lv1>lv0?`Treino guardado. Subiste para o nível ${lv1}/5.`:lv1<lv0?`Treino guardado. Próximos treinos mais leves (nível ${lv1}/5).`:'Treino guardado. Bom trabalho!');break}
  case 'tests':{ui.sheet={type:'tests'};sheet();break}
  case 'closeSheet':{ui.sheet=null;sheet();break}
+ case 'goalsEdit':{const p=S.profile;ui.sheet={type:'goals',g:[...(p.goals||[])],av:[0,1,2,3,4,5,6].map(availOf)};sheet();break}
+ case 'goalTog':{const g=ui.sheet.g,i=g.indexOf(v);if(i>=0)g.splice(i,1);else if(g.length<3)g.push(v);else{toast('Máximo 3 objetivos');break}sheet();break}
+ case 'goalsSave':{const sh=ui.sheet;if(!sh.g.length){info('Escolhe um objetivo','Escolhe pelo menos um objetivo para a app poder sugerir os treinos.');break}if(!sh.av.some(x=>x>0)){info('Sem tempo disponível','Marca pelo menos um dia com minutos de treino.');break}S.profile.goals=sh.g;S.profile.avail=sh.av;save();ui.sheet=null;sheet();ui.mins=null;ui.focus=null;ui.tab='hoje';render();toast('Objetivos guardados');break}
+ case 'testSnooze':{const d=new Date();d.setDate(d.getDate()+3);S.profile.testSnooze=ymd(d);save();render();toast('Lembro-te daqui a 3 dias');break}
+ case 'skipTests':{ui.skipTests=true;render();break}
  case 'pzSave':{const sh=ui.sheet;S.posture=S.posture||[];S.posture.push({id:uid(),date:today(),view:sh.view,m:sh.m});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Avaliação guardada');break}
- case 'testSave':{const v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Testes guardados');break}
+ case 'testSave':{const v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});S.profile.testSnooze='';ui.skipTests=false;save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Testes guardados');break}
  case 'manual':ui.sheet={type:'manual'};sheet();break;
  case 'manualSave':{const mn=Math.max(1,Math.min(300,Math.floor(Number($('mm').value)||0)));if(!mn)break;addSession({minutes:mn,title:($('mt').value||'Treino manual').slice(0,80)});ui.sheet=null;sheet();render();break}
  case 'sheetClose':ui.sheet=ui.sheet&&ui.sheet.back&&!R?ui.sheet.back:null;sheet();break;
@@ -866,6 +906,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'vidShare':{const sh=ui.sheet;const blob=sh.blob||await IDB.get(sh.id);try{const f=new File([blob],'tecnica.'+(blob.type.includes('image')?'jpg':'mp4'),{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'DOJO Kick'});else toast('Partilha indisponível neste navegador')}catch(err){}break}
  }});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,p=S.profile;
+ if(a==='avSel'){if(ui.sheet&&ui.sheet.av)ui.sheet.av[+t.dataset.v]=Number(t.value);return}
  if(a==='pzFile'){const f=t.files&&t.files[0];t.value='';if(f)pzAnalyse(f,t.dataset.v);return}
  if(a==='setBelt'){if(p.belt!==t.value)p.prevClasses=0;p.belt=t.value;save();render()}
  else if(a==='prevClasses'){const n=Math.floor(Number(t.value));p.prevClasses=n>=0&&n<=500?n:0;save();render()}
