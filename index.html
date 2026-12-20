@@ -706,7 +706,8 @@ const testVal=(t,k)=>k==='hrRec'?(num(t.v.hrEnd)!=null&&num(t.v.hrAfter)!=null?t
 /* ====== v1.4: avaliação postural por IA (no próprio aparelho) ====== */
 let PZM=null;
 async function poseModel(){if(PZM)return PZM;const base=new URL('mp/',document.baseURI).href;const V=await import(base+'vision_bundle.mjs');const fs=await V.FilesetResolver.forVisionTasks(base+'wasm');
- PZM=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'pose_landmarker_lite.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:1});return PZM}
+ const o=p=>({baseOptions:{modelAssetPath:p,delegate:'CPU'},runningMode:'IMAGE',numPoses:1});
+ try{PZM=await V.PoseLandmarker.createFromOptions(fs,o(base+'pose_landmarker_lite.task'))}catch(e){PZM=await V.PoseLandmarker.createFromOptions(fs,o('https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task'))}return PZM}
 const deg=r=>r*180/Math.PI,r1=x=>Math.round(x*10)/10;
 function pzMetrics(lm,W,H,view){const P=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility??1});
  if(view==='side'){const L=[7,11,23,25,27].reduce((a,i)=>a+(lm[i].visibility??1),0),R=[8,12,24,26,28].reduce((a,i)=>a+(lm[i].visibility??1),0),o=L>=R?0:1;
