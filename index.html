@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DOJO Kick"><meta name="theme-color" content="#0a0a0a"><title>DOJO Kick — treino diário</title>
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DOJO Kick"><meta name="theme-color" content="#0a0a0a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>DOJO Kick — treino diário</title>
 <style>
 :root,[data-theme=laranja]{--acc:#ff7a1a;--onacc:#150a02;--work:#8a3a06}
 [data-theme=dourado]{--acc:#d9ac3c;--onacc:#161002;--work:#6b5210}
@@ -264,18 +264,28 @@ function buildWorkout(mins,focus,level,statusOf){
 const sumSecs=s=>s.reduce((a,x)=>a+x.secs,0);
 /* ====== Estado ====== */
 const KEY='dojo.kick.v1';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,testSnooze:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
 let S=DEF();
-try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===1){S={...DEF(),...o,profile:{...DEF().profile,...o.profile}}}}}catch(e){}
+const APPV='1.6',AKEY=KEY+'.auto';
+const loadObj=o=>{S={...DEF(),...o,profile:{...DEF().profile,...o.profile}}};
+let RAW=null,LOADFIX='';try{RAW=localStorage.getItem(KEY)}catch(e){}
+function snaps(){try{const a=JSON.parse(localStorage.getItem(AKEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.date&&typeof x.data==='string'):[]}catch(e){return []}}
+if(RAW){try{const o=JSON.parse(RAW);if(!o||o.v!==1)throw 0;loadObj(o)}catch(e){try{localStorage.setItem(KEY+'.broken',RAW)}catch(_){}
+ for(const s of snaps()){try{const o=JSON.parse(s.data);if(o&&o.v===1){loadObj(o);LOADFIX=s.date;break}}catch(_){}}
+ if(LOADFIX)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}
+ RAW=null}}
+/* cópia automática: 1 por dia, guarda as 2 mais recentes (estado no início do dia) */
+(function autoSnap(){try{if(!RAW||RAW.length>1500000)return;const a=snaps();if(a[0]&&a[0].date===today())return;localStorage.setItem(AKEY,JSON.stringify([{date:today(),data:RAW},...a].slice(0,2)))}catch(e){}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 if(!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function applyTheme(){document.documentElement.dataset.theme=S.profile.theme||'laranja'}
 applyTheme();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível guardar neste navegador.')}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const today=()=>ymd(new Date());
 const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 function addMonths(s,m){const d=parse(s),day=d.getDate();const r=new Date(d.getFullYear(),d.getMonth()+m,1);const last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(day,last));return ymd(r)}
 const fmt=s=>{if(!s)return '—';const d=parse(s);return d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'})};
@@ -470,7 +480,7 @@ async function copyBackup(pre){const tx=JSON.stringify(S);let ok=false;try{await
  markBackup();
  if(ok)toast((pre?'Ficheiro indisponível. ':'')+'Cópia copiada: cola-a numa nota');else await dlg({title:'Cópia de segurança',msg:(pre||'')+'Seleciona todo o texto, copia-o e guarda-o numa nota.',text:tx,readonly:true,ok:'Feito',cancel:false})}
 function backupCard(where){const p=S.profile,stale=!p.lastBackup||(Date.now()-new Date(p.lastBackup).getTime())>14*864e5&&S.sessions.length>0;
- return `<div class="card ${stale?'warn':''}" id="bk_${where}"><h2>Cópia de segurança</h2><p class="mu sm">Os dados ficam só neste navegador. ${stale?'<b>Faz uma cópia agora.</b> ':''}Última cópia: ${p.lastBackup?fmt(p.lastBackup.slice(0,10)):'nunca'}.${where==='mais'?' Os vídeos carregados do telemóvel não vão na cópia (as ligações de vídeos vão).':''}</p><div class="row"><button class="pri" data-act="export">Exportar JSON</button><button data-act="copyData">Copiar como texto</button>${where==='mais'?'<button data-act="pasteData">Colar cópia</button>':'<button data-act="tab" data-v="mais">Importar…</button>'}</div>${where==='mais'?`<p class="mu sm">${inClaude?'Dentro do Claude aparece uma janela a pedir para guardar o ficheiro. Se não aparecer, usa “Copiar como texto” e guarda o texto numa nota.':'O ficheiro vai para as Transferências. Guarda-o num sítio seguro (iCloud, Google Drive...).'}</p><label>Importar JSON (substitui os dados atuais)<input id="imp" type="file" accept="application/json,.json" data-act="import"></label>`:''}</div>`}
+ return `<div class="card ${stale?'warn':''}" id="bk_${where}"><h2>Cópia de segurança</h2><p class="mu sm">Os dados ficam só neste navegador. ${stale?'<b>Faz uma cópia agora.</b> ':''}Última cópia: ${p.lastBackup?fmt(p.lastBackup.slice(0,10)):'nunca'}.${where==='mais'?' Os vídeos carregados do telemóvel não vão na cópia (as ligações de vídeos vão).':''}</p><div class="row"><button class="pri" data-act="export">Exportar JSON</button><button data-act="copyData">Copiar como texto</button>${where==='mais'?'<button data-act="pasteData">Colar cópia</button>':'<button data-act="tab" data-v="mais">Importar…</button>'}</div>${where==='mais'?`<p class="mu sm">${inClaude?'Dentro do Claude aparece uma janela a pedir para guardar o ficheiro. Se não aparecer, usa “Copiar como texto” e guarda o texto numa nota.':'O ficheiro vai para as Transferências. Guarda-o num sítio seguro (iCloud, Google Drive...).'}</p><label>Importar JSON (substitui os dados atuais)<input id="imp" type="file" accept="application/json,.json" data-act="import"></label>${autoCard()}`:''}</div>`}
 function toast(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 14px;border-radius:12px;z-index:50;font-weight:650';document.body.append(e);setTimeout(()=>e.remove(),2600)}
 function render(){
  const t=ui.tab;$('nav').innerHTML=[['hoje','Hoje'],['timer','Treinos'],['videos','Vídeos'],['cinto','Cinto'],['exame','Exame'],['registo','Registo'],['mais','Mais']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('');
@@ -515,7 +525,7 @@ function vToday(){
  const ws=parse(weekStart(new Date()));const days=['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i));return `<div>${l}<b class="${act.has(d)?'on':''} ${d===ref?'today':''}">${act.has(d)?'✓':parse(d).getDate()}</b></div>`}).join('');
  const bs=beltStatus(p,S.classes);const nb=nextBelt(p.belt);
  const themeCard=`<div class="card"><b>Escolhe o aspeto da app</b><p class="mu sm">Podes mudar quando quiseres em Mais, no cartão Aspeto.</p><div class="row"><button class="grow" data-act="theme" data-v="laranja" style="background:#0a0a0a;border:2px solid #ff7a1a;color:#ff7a1a">Preto e laranja</button><button class="grow" data-act="theme" data-v="dourado" style="background:#0a0a0a;border:2px solid #d9ac3c;color:#d9ac3c">Preto e dourado</button></div></div>`;
- return `<h1>Hoje</h1>${!p.themeSet?themeCard:''}${goalsCard()}${testDueCard(rec)}${alt}
+ return `<h1>Hoje</h1>${moveCard()}${!p.themeSet?themeCard:''}${goalsCard()}${testDueCard(rec)}${alt}
  <div class="hero" ${alt?'style="display:none"':''}><div class="mu sm">${esc(MSG[(parse(ref).getDate()+parse(ref).getMonth())%MSG.length])}</div>
  <h2 style="margin-top:8px">${rec&&rec.rest?'Dia de descanso · ':''}${isLong?'Treino longo · ':''}${esc(FOCUSNAME[focus])}</h2>${whyHTML(rec)}
  <div class="fig">${figAnim(works[0]?works[0].img:'guard')}</div>
@@ -602,6 +612,14 @@ function vLog(){
  <h3>Conquistas</h3>${BADGES.map(([n,f])=>`<span class="badge ${f(S)?'on':''}">${f(S)?'★ ':''}${esc(n)}</span>`).join('')}</div>
  ${evoCards()}
  <h2>Treinos</h2>${ses.length?ses.map(s=>`<div class="card"><div class="row"><b class="grow">${fmt(s.date)} · ${s.minutes} min</b><button class="ghost sm" data-act="delSession" data-v="${s.id}">Apagar</button></div><p class="mu sm">${esc(s.title||'Treino')}${s.rpe?' · esforço '+s.rpe+'/10':s.feedback?' · foi '+esc({facil:'fácil',ok:'adequado',dificil:'difícil'}[s.feedback]):''}${s.pain&&s.pain!=='nenhuma'?' · dor '+esc(s.pain):''}${s.hr&&s.hr.rec?' · pulsação '+s.hr.end+'→'+s.hr.rec:''}${s.note?'<br>'+esc(s.note):''}</p></div>`).join(''):'<p class="mu">Ainda sem treinos. O primeiro é o mais importante.</p>'}`}
+
+/* ====== v1.6: instalar no ecrã principal, cópias automáticas ====== */
+function standalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+function installCard(){if(inClaude)return '';if(standalone())return `<div class="card" id="instCard"><h2>App instalada</h2><p class="mu sm">Estás a usar a DOJO Kick a partir do ecrã principal. Depois de aberta uma vez com rede, funciona sem rede (a avaliação postural precisa de rede na primeira vez).</p></div>`;
+ return `<div class="card" id="instCard"><h2>Instalar no ecrã principal</h2><p class="mu sm">Fica com ícone próprio, abre em ecrã inteiro e funciona sem rede.</p><ol class="sm" style="padding-left:18px;margin:6px 0"><li><b>Antes de instalar:</b> na cópia de segurança abaixo, toca em “Copiar como texto” e cola o texto numa nota.</li><li>No Chrome, toca no botão de partilhar (quadrado com seta, junto ao endereço). No Safari é o mesmo botão, em baixo.</li><li>Escolhe <b>Adicionar ao ecrã principal</b> e depois <b>Adicionar</b>.</li><li>Abre a app pelo novo ícone, vai a Mais › “Colar cópia” e cola o texto da nota.</li></ol><p class="mu sm">A app instalada tem memória própria, separada do navegador. Por isso é preciso passar os registos com a cópia.</p></div>`}
+function moveCard(){if(inClaude||!standalone()||S.sessions.length||S.classes.length||S.profile.moveDone)return '';
+ return `<div class="card warn" id="moveCard"><h2>Trazer os teus registos</h2><p class="mu sm">A app instalada começa sem dados. Se já usavas a DOJO Kick no navegador, abre-a lá, vai a Mais › “Copiar como texto”, e cola aqui.</p><div class="row"><button class="pri grow" data-act="pasteData">Colar cópia</button><button class="grow" data-act="moveDone">Começar do zero</button></div></div>`}
+function autoCard(){const a=snaps();if(!a.length)return '';return `<div id="autoSnaps"><h3>Cópias automáticas</h3><p class="mu sm">A app guarda sozinha uma cópia por dia neste aparelho (as 2 mais recentes). Servem para recuperar de um erro; não substituem a cópia que guardas fora do telemóvel.</p>${a.map((s,i)=>{let n='';try{const o=JSON.parse(s.data);n=o.sessions.length+' treinos · '+o.classes.length+' aulas'}catch(e){n='cópia danificada'}return `<div class="sk"><span>${fmt(s.date)} <span class="mu sm">${n}</span></span><button class="sm" data-act="autoRestore" data-v="${i}">Repor</button></div>`}).join('')}</div>`}
 function vMore(){
  const p=S.profile;const stale=!p.lastBackup||(Date.now()-new Date(p.lastBackup).getTime())>14*864e5&&S.sessions.length>0;
  return `<h1>Mais</h1>
@@ -622,8 +640,9 @@ function vMore(){
  <div class="card"><h2>Vídeo e foto para rever</h2><p class="mu sm">Grava um exercício para reveres a técnica com a lista de verificação. A app não analisa o vídeo: para feedback de postura envia-o no chat ao Claude ou mostra-o ao teu treinador.</p>
  <label>Gravar ou escolher vídeo/foto<input id="vidfile" type="file" accept="video/*,image/*" capture="environment" data-act="videoPick"></label>
  ${S.videos.length?S.videos.map(v=>`<div class="sk"><span>${fmt(v.date)} · ${esc(v.tag||'Sem etiqueta')} <span class="mu sm">${v.checks?Object.values(v.checks).filter(Boolean).length+'/'+CHECKS.length+' ✓':''}</span></span><span><button class="sm" data-act="openVideo" data-v="${v.id}">Abrir</button></span></div>`).join(''):''}</div>
+ ${installCard()}
  ${backupCard('mais')}
- <div class="card"><h2>Fontes e limites</h2><p class="mu sm">Programa e requisitos de cinto: Regulamento FPKMT/CNG de 2024 (resumido). Os treinos e as indicações de técnica são orientações gerais minhas, não um programa certificado. Sem dados clínicos nem de terceiros. Não substitui o treinador.</p></div>`}
+ <div class="card"><h2>Fontes e limites</h2><p class="mu sm">Programa e requisitos de cinto: Regulamento FPKMT/CNG de 2024 (resumido). Os treinos e as indicações de técnica são orientações gerais minhas, não um programa certificado. Sem dados clínicos nem de terceiros. Não substitui o treinador.</p><p class="mu sm" id="appVer">DOJO Kick versão ${APPV}</p></div>`}
 const CHECKS=['Guarda alta ao regressar','Queixo protegido','Pivô do pé de apoio nos pontapés circulares','Anca a rodar nos golpes','Equilíbrio no fim do golpe','Respiração regular'];
 /* ====== Áudio ====== */
 let AC=null;const EV=[];window.__ev=EV;
@@ -889,7 +908,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'delSession':if(await ask('Apagar este treino?','Apagar')){S.sessions=S.sessions.filter(s=>s.id!==v);save();render()}break;
  case 'export':{await exportData();break}
  case 'copyData':{await copyBackup('');break}
- case 'pasteData':{const tx=await dlg({title:'Colar cópia',msg:'Cola aqui o texto de uma cópia de segurança.',text:'',ph:'{"v":1, ...}',ok:'Importar'});if(!tx)break;try{await importData(JSON.parse(tx))}catch(err){info('Falha na importação','O texto não é uma cópia válida da DOJO Kick.')}break}
+ case 'moveDone':{S.profile.moveDone=true;save();render();break}
+case 'autoRestore':{const s=snaps()[+v];if(!s)break;try{await importData(JSON.parse(s.data))}catch(err){info('Falha na reposição','Esta cópia automática está danificada.')}break}
+case 'pasteData':{const tx=await dlg({title:'Colar cópia',msg:'Cola aqui o texto de uma cópia de segurança.',text:'',ph:'{"v":1, ...}',ok:'Importar'});if(!tx)break;try{await importData(JSON.parse(tx))}catch(err){info('Falha na importação','O texto não é uma cópia válida da DOJO Kick.')}break}
  case 'linkAdd':{const tx=await dlg({title:'Guardar ligação',msg:'Cola a ligação de um vídeo do YouTube ou do Instagram (ou outro site).',text:'',ph:'https://youtu.be/...',ok:'Guardar'});if(!tx)break;const u=cleanURL(tx);if(!u){info('Ligação inválida','Cola uma ligação começada por https://');break}
   S.links=S.links||{};(S.links[v]=S.links[v]||[]).push({url:u,label:linkSrc(u)+' · '+new URL(u).pathname.replace(/^\/+/,'').slice(0,40)});save();sheet();toast('Ligação guardada');break}
  case 'linkDel':{if(!await ask('Apagar esta ligação?','Apagar'))break;const L=S.links[v]||[];L.splice(+t.dataset.i,1);save();sheet();break}
@@ -923,5 +944,6 @@ document.addEventListener('change',async e=>{const t=e.target.closest('[data-act
  else if(a==='import'){const f=t.files&&t.files[0];t.value='';if(!f)return;try{await importData(JSON.parse(await f.text()))}catch(err){info('Falha na importação',err.message)}}});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.id==='d_pers')ui.pers=t.open;else if(t.id==='d_steps')ui.steps=t.open},true);
 render();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){/* offline opcional quando alojado */}
+if(LOADFIX)info('Registos recuperados','Os dados guardados neste aparelho estavam danificados. Foi reposta a cópia automática de '+fmt(LOADFIX)+'.');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!inClaude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script></body></html>
