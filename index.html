@@ -269,21 +269,49 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,testSnooze:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
 let S=DEF();
-const APPV='1.6',AKEY=KEY+'.auto';
-const loadObj=o=>{S={...DEF(),...o,profile:{...DEF().profile,...o.profile}}};
+const APPV='1.7',AKEY=KEY+'.auto';
+/* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
+const ESQ=1;
+/* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
+const MIGS={};
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const okDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d/.test(s);
+/* só o que faria a app falhar ao desenhar; campos desconhecidos são sempre conservados */
+const LISTS={sessions:x=>isObj(x)&&okDate(x.date)&&Number.isFinite(x.minutes),classes:x=>isObj(x)&&okDate(x.date),presets:isObj,videos:isObj,classVids:isObj,tests:x=>isObj(x)&&isObj(x.v),posture:x=>isObj(x)&&isObj(x.m),favs:x=>typeof x==='string'};
+function convertData(o,esq=ESQ,migs=MIGS){
+ if(!isObj(o)||!Number.isInteger(o.v)||o.v<1)throw Error('Não são registos da DOJO Kick.');
+ if(o.v>esq){const e=Error('Os registos são de uma versão mais recente da app. Atualiza a DOJO Kick.');e.newer=true;throw e}
+ while(o.v<esq){const f=migs[o.v],n=o.v;if(!f)throw Error('Não sei converter registos do esquema '+n+'.');o={...f(structuredClone(o)),v:n+1}}
+ return o}
+/* devolve {data,dropped}: junta os campos em falta e tira as entradas ilegíveis */
+function cleanData(o,def){const d={...def,...o,profile:{...def.profile,...(isObj(o.profile)?o.profile:{})}};let dropped=0;
+ for(const k in LISTS){if(!Array.isArray(d[k])){if(d[k]!=null)dropped++;d[k]=def[k];continue}const a=d[k].filter(LISTS[k]);dropped+=d[k].length-a.length;d[k]=a}
+ for(const k of ['skills','links','loads','exlog'])if(!isObj(d[k])){if(d[k]!=null)dropped++;d[k]=def[k]}
+ return {data:d,dropped}}
+/* para importar: recusa em vez de limpar */
+function checkImport(o,def){o=convertData(o);if(!Array.isArray(o.sessions)||!Array.isArray(o.classes))throw Error('Ficheiro incompatível');
+ const r=cleanData(o,def);if(r.dropped)throw Error('A cópia tem '+r.dropped+(r.dropped===1?' registo ilegível.':' registos ilegíveis.'));return r.data}
+/* DADOS:FIM */
+let BLOCKED=false,LOADMSG='';
+const loadObj=o=>{const c=convertData(o),r=cleanData(c,DEF());S=r.data;return {conv:c!==o,dropped:r.dropped}};
 let RAW=null,LOADFIX='';try{RAW=localStorage.getItem(KEY)}catch(e){}
 function snaps(){try{const a=JSON.parse(localStorage.getItem(AKEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.date&&typeof x.data==='string'):[]}catch(e){return []}}
-if(RAW){try{const o=JSON.parse(RAW);if(!o||o.v!==1)throw 0;loadObj(o)}catch(e){try{localStorage.setItem(KEY+'.broken',RAW)}catch(_){}
- for(const s of snaps()){try{const o=JSON.parse(s.data);if(o&&o.v===1){loadObj(o);LOADFIX=s.date;break}}catch(_){}}
+const keepBroken=()=>{try{localStorage.setItem(KEY+'.broken',RAW)}catch(_){}};
+if(RAW){try{const r=loadObj(JSON.parse(RAW));
+  if(r.dropped){keepBroken();LOADMSG=(r.dropped===1?'Um registo não se conseguia ler e ficou':r.dropped+' registos não se conseguiam ler e ficaram')+' de fora. O original foi guardado à parte neste aparelho.'}
+  if(r.conv)try{localStorage.setItem(KEY+'.antes',RAW);localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}
+ }catch(e){if(e&&e.newer){BLOCKED=true;LOADMSG=e.message+' Até lá nada é gravado, para não estragar os teus registos.'}else{keepBroken();
+ for(const s of snaps()){try{loadObj(JSON.parse(s.data));LOADFIX=s.date;break}catch(_){}}
  if(LOADFIX)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}
+ else LOADMSG='Os registos deste aparelho estavam danificados e não havia cópia automática. O original foi guardado à parte. Se tens uma cópia de segurança, importa-a em Mais.'}
  RAW=null}}
 /* cópia automática: 1 por dia, guarda as 2 mais recentes (estado no início do dia) */
 (function autoSnap(){try{if(!RAW||RAW.length>1500000)return;const a=snaps();if(a[0]&&a[0].date===today())return;localStorage.setItem(AKEY,JSON.stringify([{date:today(),data:RAW},...a].slice(0,2)))}catch(e){}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-if(!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!BLOCKED&&!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function applyTheme(){document.documentElement.dataset.theme=S.profile.theme||'laranja'}
 applyTheme();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível guardar neste navegador.')}}
+function save(){if(BLOCKED){toast('Nada foi guardado: atualiza primeiro a app.');return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível guardar neste navegador.')}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -847,9 +875,9 @@ const ask=(title,ok,msg)=>dlg({title,msg,ok,danger:true}).then(v=>v===true);
 const info=(title,msg)=>dlg({title,msg,ok:'OK',cancel:false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dlg]');if(!b||!dlgDone)return;e.stopPropagation();const tx=$('dlgtx');dlgDone(b.dataset.dlg==='ok'?(tx&&!tx.readOnly?tx.value:true):null)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgDone)dlgDone(null)});
-async function importData(o){if(!o||o.v!==1||!Array.isArray(o.sessions)||!Array.isArray(o.classes))throw Error('Ficheiro incompatível');
+async function importData(o){if(BLOCKED)throw Error('Atualiza primeiro a app.');o=checkImport(o,DEF());
  if(!await ask('Substituir os dados atuais?','Substituir','Ficam '+o.sessions.length+' treinos e '+o.classes.length+' aulas. Os dados atuais deste aparelho são apagados.'))return false;
- S={...DEF(),...o,profile:{...DEF().profile,...o.profile}};save();applyTheme();render();toast('Importado');return true}
+ S=o;save();applyTheme();render();toast('Importado');return true}
 let vidURL=null;
 async function vidSheet(sh){const m=$('modal');const v=S.videos.find(x=>x.id===sh.id)||sh.draft;const blob=sh.blob||(await IDB.get(sh.id).catch(()=>null));if(vidURL)URL.revokeObjectURL(vidURL);vidURL=blob?URL.createObjectURL(blob):'';const isImg=(blob&&blob.type||'').startsWith('image');
  m.innerHTML=`<div class="modal"><div><h2>Rever técnica</h2>${blob?(isImg?`<img src="${vidURL}" style="width:100%;border-radius:12px">`:`<video src="${vidURL}" controls playsinline style="width:100%;border-radius:12px"></video>`):'<p class="mu">Ficheiro indisponível.</p>'}
@@ -945,5 +973,6 @@ document.addEventListener('change',async e=>{const t=e.target.closest('[data-act
 document.addEventListener('toggle',e=>{const t=e.target;if(t.id==='d_pers')ui.pers=t.open;else if(t.id==='d_steps')ui.steps=t.open},true);
 render();
 if(LOADFIX)info('Registos recuperados','Os dados guardados neste aparelho estavam danificados. Foi reposta a cópia automática de '+fmt(LOADFIX)+'.');
+else if(LOADMSG)info(BLOCKED?'Atualiza a app':'Atenção aos teus registos',LOADMSG);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!inClaude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script></body></html>

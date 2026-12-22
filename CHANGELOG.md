@@ -1,0 +1,21 @@
+# Registo de alterações
+## 1.7 — candidata, não publicada (22/12/2026)
+- Os registos passam a ter conversão entre esquemas. O esquema continua a ser o 1: as cópias da v1.6 e da v1.7 servem nas duas versões.
+- Um registo ilegível já não impede a app de abrir. Fica de fora, com aviso, e o original é guardado à parte.
+- Registos de uma versão mais recente deixam de ser tratados como danificados: a app avisa e não grava nada por cima.
+- Se os registos estiverem danificados e não houver cópia automática, a app avisa. Antes abria vazia, sem dizer nada.
+- Importar recusa cópias com registos ilegíveis.
+- Primeiros testes automáticos no repositório, instruções e este registo.
+
+## 1.6 — 21/12/2026
+Instalar no ecrã principal, funcionar sem rede, cópias automáticas diárias.
+## 1.5 — 20/12/2026
+Objetivos, disponibilidade, treino do dia e testes automáticos.
+## 1.4 — 20/12/2026
+Avaliação postural por IA no próprio aparelho.
+## 1.3 — 20/12/2026
+Checklist de fim de treino, adaptação e testes de evolução.
+## 1.2 — 20/12/2026
+Primeira versão no ramo gh-pages.
+
+As entradas até à 1.6 vêm das mensagens do repositório.

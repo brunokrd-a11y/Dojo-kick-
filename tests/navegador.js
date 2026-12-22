@@ -1,0 +1,53 @@
+// Percursos no Chromium em formato telemóvel. Precisa do Playwright: NODE_PATH=$(npm root -g) node tests/navegador.js [captura.png]
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), http = require('http');
+const raiz = path.join(__dirname, '..'), KEY = 'dojo.kick.v1', tipos = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const bons = (n = 1) => ({ v: 1, profile: { belt: 'laranja', beltDate: '2026-01-10', mig09: true }, sessions: Array.from({ length: n }, (_, i) => ({ id: 's' + i, date: '2026-12-01', minutes: 20, title: 'Treino ' + i })), classes: [{ id: 'c', date: '2026-12-02' }] });
+let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' - ' + t); };
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(raiz + path.sep) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', tipos[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = 'http://127.0.0.1:' + srv.address().port + '/', b = await chromium.launch(), erros = [];
+  const abrir = async (guardado = {}) => {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.on('pageerror', (e) => erros.push(e.message));
+    await p.route('**/semear', (r) => r.fulfill({ contentType: 'text/html', body: '' })); await p.goto(url + 'semear');
+    await p.evaluate((g) => { for (const k in g) localStorage.setItem(k, g[k]); }, guardado); await p.goto(url); return p;
+  };
+  const ler = (p, k = KEY) => p.evaluate((k) => localStorage.getItem(k), k), dlg = (p) => p.textContent('#dlg');
+
+  let p = await abrir({ [KEY]: JSON.stringify(bons(2)) });
+  assert.equal(await p.evaluate(() => S.sessions.length), 2); assert.equal((await dlg(p)).trim(), '');
+  for (const t of await p.locator('nav button').all()) { await t.click(); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
+  passo('abre registos da v1.6 e todos os separadores');
+  assert.equal(JSON.parse(await ler(p, KEY + '.auto')).length, 1); passo('faz a cópia automática do dia');
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
+
+  await p.evaluate(() => addSession({ minutes: 15, title: '<img src=x onerror=erro()>' })); await p.evaluate(() => { save(); ui.tab = 'registo'; render(); });
+  assert.equal(JSON.parse(await ler(p)).sessions.length, 3); assert.equal(await p.locator('img[src=x]').count(), 0); passo('regista um treino e mostra o texto sem o executar');
+
+  const importar = async (o, ok) => { const r = p.evaluate((o) => importData(o).then((v) => v, (e) => e.message), o); if (ok) await p.click('[data-dlg=ok]'); return r; };
+  const antes = await ler(p);
+  assert.match(await importar({ ...bons(), sessions: [null] }), /ilegível/); assert.match(await importar({ v: 2 }), /mais recente/); assert.equal(await ler(p), antes); passo('recusa cópias inválidas sem mudar nada');
+  assert.equal(await importar(bons(5), true), true); assert.equal(JSON.parse(await ler(p)).sessions.length, 5); passo('importa uma cópia válida depois de confirmar');
+
+  const est = '{estragado';
+  p = await abrir({ [KEY]: est, [KEY + '.auto']: JSON.stringify([{ date: '2026-12-20', data: JSON.stringify(bons(4)) }]) });
+  assert.equal(await p.evaluate(() => S.sessions.length), 4); assert.equal(await ler(p, KEY + '.broken'), est); assert.match(await dlg(p), /recuperados/); passo('registos danificados: repõe a cópia automática e guarda o original');
+  p = await abrir({ [KEY]: est }); assert.equal(await ler(p, KEY + '.broken'), est); assert.match(await dlg(p), /danificados/); passo('sem cópia automática: avisa e guarda o original');
+  const mau = JSON.stringify({ ...bons(2), sessions: [null, ...bons(2).sessions] });
+  p = await abrir({ [KEY]: mau }); assert.equal(await p.evaluate(() => S.sessions.length), 2); assert.equal(await ler(p, KEY + '.broken'), mau); assert.match(await dlg(p), /Um registo/); passo('um registo ilegível não impede a app de abrir');
+  const novo = JSON.stringify({ ...bons(3), v: 2 });
+  p = await abrir({ [KEY]: novo }); assert.match(await dlg(p), /mais recente/); await p.click('[data-dlg=ok]'); await p.evaluate(() => { S.sessions.push({ id: 'x', date: today(), minutes: 9 }); save(); }); assert.equal(await ler(p), novo); passo('registos de uma versão mais recente nunca são gravados por cima');
+
+  const r = await p.evaluate(() => {
+    const falhas = []; for (const w of KW) { const st = buildKick(w.id); if (!st || !st.length || st.some((s) => !(s.secs > 0) || !s.label)) falhas.push(w.id); }
+    for (const f of ['combos', 'exame', 'mobilidade', 'forcaA', 'forcaB']) for (const m of [5, 10, 20, 30, 45, 60]) { const st = buildWorkout(m, f, 2, () => 0); if (!st.length || st.some((s) => !(s.secs > 0))) falhas.push(f + m); }
+    const aulas = Array.from({ length: 20 }, (_, i) => ({ date: '2026-03-' + String(i + 1).padStart(2, '0') }));
+    return { n: KW.length, falhas, max12: countableClasses(aulas), fev: addMonths('2026-01-31', 1), dias: activeDays([{ date: 'a', minutes: 4 }, { date: 'b', minutes: 5 }, { date: 'b', minutes: 9 }]).size };
+  });
+  assert.ok(r.n > 20); assert.deepEqual(r.falhas, []); passo('todos os ' + r.n + ' treinos do catálogo e os gerados têm passos válidos');
+  assert.equal(r.max12, 12); assert.equal(r.fev, '2026-02-28'); assert.equal(r.dias, 1); passo('regras do cinto e da semana');
+
+  p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
+  srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
+  assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
+})().catch((e) => { console.error('FALHOU: ' + e.stack); process.exit(1); });
