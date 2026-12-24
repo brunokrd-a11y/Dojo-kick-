@@ -1,4 +1,4 @@
-// Percursos no Chromium em formato telemóvel. Precisa do Playwright: NODE_PATH=$(npm root -g) node tests/navegador.js [captura.png]
+// Percursos no Chromium em formato telemóvel. Precisa do Playwright: NODE_PATH=$(npm root -g) node tests/navegador.js [hoje.png] [corrida.png] [registo.png]
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), http = require('http');
 const raiz = path.join(__dirname, '..'), KEY = 'dojo.kick.v1', tipos = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const bons = (n = 1) => ({ v: 1, profile: { belt: 'laranja', beltDate: '2026-01-10', mig09: true }, sessions: Array.from({ length: n }, (_, i) => ({ id: 's' + i, date: '2026-12-01', minutes: 20, title: 'Treino ' + i })), classes: [{ id: 'c', date: '2026-12-02' }] });
@@ -37,6 +37,21 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   p = await abrir({ [KEY]: mau }); assert.equal(await p.evaluate(() => S.sessions.length), 2); assert.equal(await ler(p, KEY + '.broken'), mau); assert.match(await dlg(p), /Um registo/); passo('um registo ilegível não impede a app de abrir');
   const novo = JSON.stringify({ ...bons(3), v: 2 });
   p = await abrir({ [KEY]: novo }); assert.match(await dlg(p), /mais recente/); await p.click('[data-dlg=ok]'); await p.evaluate(() => { S.sessions.push({ id: 'x', date: today(), minutes: 9 }); save(); }); assert.equal(await ler(p), novo); passo('registos de uma versão mais recente nunca são gravados por cima');
+
+  p = await abrir({ [KEY]: JSON.stringify(bons(1)) }); const val = (i) => p.inputValue('#' + i), sess = async () => JSON.parse(await ler(p)).sessions, nivel = await p.evaluate(() => S.profile.level + '/' + S.profile.easy);
+  await p.click('[data-act=runNew]'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /dois destes três/); await p.click('[data-dlg=ok]');
+  await p.fill('#ru_km', '5,2'); await p.fill('#ru_m', '28'); await p.fill('#ru_s', '30'); assert.equal(await val('ru_pm') + ':' + await val('ru_ps'), '5:29');
+  if (process.argv[3]) await p.screenshot({ path: process.argv[3] });
+  await p.fill('#ru_note', '<img src=x>'); await p.click('[data-act=ck][data-k=rpe][data-v="3"]'); await p.click('[data-act=runSave]');
+  let c = (await sess())[1]; assert.deepEqual(c.run, { km: 5.2, secs: 1710 }); assert.equal(c.minutes, 29); assert.equal(c.cat, 'cond'); assert.equal(c.load, 87); assert.equal(await p.evaluate(() => S.profile.level + '/' + S.profile.easy), nivel); passo('regista uma corrida e calcula o pace, sem mexer no nível');
+  await p.click('[data-act=runNew]'); await p.fill('#ru_date', '2026-12-10'); await p.fill('#ru_pm', '6'); await p.fill('#ru_km', '12'); assert.equal([await val('ru_h'), await val('ru_m'), await val('ru_s')].join(':'), '1:12:00');
+  await p.fill('#ru_km', ''); assert.equal(await val('ru_m'), ''); await p.fill('#ru_h', '1'); assert.equal(await val('ru_km'), '10'); await p.click('[data-act=runSave]');
+  c = (await sess())[2]; assert.deepEqual([c.date, c.run], ['2026-12-10', { km: 10, secs: 3600 }]); passo('calcula o tempo ou a distância a partir do pace');
+  await p.evaluate(() => { ui.tab = 'registo'; render(); }); assert.match(await p.textContent('#runs'), /15,2 km/); assert.match(await p.textContent('#app'), /5,2 km · 28:30 · 5:29 min\/km/); assert.equal(await p.locator('img[src=x]').count(), 0); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.argv[4]) await p.screenshot({ path: process.argv[4] });
+  await p.locator('[data-act=runEdit]').first().click(); assert.equal(await val('ru_km'), '5,2'); await p.fill('#ru_km', '50'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /não parece certo/); await p.click('[data-dlg=ok]');
+  await p.fill('#ru_km', '6'); await p.click('[data-act=runSave]'); c = await sess(); assert.equal(c.length, 3); assert.deepEqual(c[1].run, { km: 6, secs: 1710 }); assert.equal(c[1].note, '<img src=x>'); assert.equal(c[1].rpe, 3); passo('edita uma corrida e recusa valores impossíveis');
+  await p.locator('[data-act=delSession]').first().click(); await p.click('[data-dlg=ok]'); assert.equal((await sess()).length, 2); passo('apaga uma corrida');
 
   const r = await p.evaluate(() => {
     const falhas = []; for (const w of KW) { const st = buildKick(w.id); if (!st || !st.length || st.some((s) => !(s.secs > 0) || !s.label)) falhas.push(w.id); }

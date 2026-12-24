@@ -1,4 +1,10 @@
 # Registo de alterações
+## 1.8 — candidata, não publicada (24/12/2026)
+- Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
+- Cartão "Corridas" no Registo, com quilómetros e pace médio por semana.
+- As corridas contam como condição física e como dia ativo, e não mexem no nível dos outros treinos.
+- O esquema continua a ser o 1: cada corrida é um treino com `run: {km, secs}`.
+
 ## 1.7 — candidata, não publicada (22/12/2026)
 - Os registos passam a ter conversão entre esquemas. O esquema continua a ser o 1: as cópias da v1.6 e da v1.7 servem nas duas versões.
 - Um registo ilegível já não impede a app de abrir. Fica de fora, com aviso, e o original é guardado à parte.

@@ -236,7 +236,7 @@ function kwCard(w){const fav=(S.favs||[]).includes(w.id);
  return `<div class="sk kw"><span class="tn" data-act="kwOpen" data-v="${w.id}"><i class="thumb">${figSVG(w.img,true)}</i><span><b>${esc(w.n)}</b><br><span class="mu sm">${kwMins(w.id)} min · ${kwSub(w)}</span></span></span><span class="row" style="flex-wrap:nowrap"><button class="sm" data-act="kwFav" data-v="${w.id}" aria-label="${fav?'Tirar dos favoritos':'Pôr nos favoritos'}">${fav?'★':'☆'}</button><button class="pri sm" data-act="kwStart" data-v="${w.id}" aria-label="Começar">▶</button></span></div>`}
 function kwList(){const cat=ui.cat||'kick',C=CATS.find(c=>c[0]===cat),f=S.favs||[],inC=KW.filter(w=>catOf(w).includes(cat)),fv=inC.filter(w=>f.includes(w.id)),rest=inC.filter(w=>!f.includes(w.id));
  const G=[['Até 10 min',0,10],['10 a 20 min',11,20],['20 a 30 min',21,32],['30 a 45 min',33,47],['1 hora',48,999]],byT=[...rest].sort((a,b)=>kwMins(a.id)-kwMins(b.id));
- return `<div class="chips" style="margin:8px 0">${CATS.map(c=>`<span class="chip ${c[0]===cat?'on':''}" data-act="cat" data-v="${c[0]}">${c[1]}</span>`).join('')}</div><div class="card"><h2>Treinos de ${esc(C[1].toLowerCase())}</h2><p class="mu sm">${C[3]}</p><p class="mu sm">Organizados por tempo. Toca no nome para ver os rounds; ▶ começa logo; ☆ guarda nos favoritos.</p>${fv.length?`<h3>Favoritos</h3>${fv.map(kwCard).join('')}`:''}${G.map(([l,a,b])=>{const ws=byT.filter(w=>{const m=kwMins(w.id);return m>=a&&m<=b});return ws.length?`<h3>${l}</h3>${ws.map(kwCard).join('')}`:''}).join('')}</div>`}
+ return `<div class="chips" style="margin:8px 0">${CATS.map(c=>`<span class="chip ${c[0]===cat?'on':''}" data-act="cat" data-v="${c[0]}">${c[1]}</span>`).join('')}</div><div class="card"><h2>Treinos de ${esc(C[1].toLowerCase())}</h2><p class="mu sm">${C[3]}</p><p class="mu sm">Organizados por tempo. Toca no nome para ver os rounds; ▶ começa logo; ☆ guarda nos favoritos.</p>${fv.length?`<h3>Favoritos</h3>${fv.map(kwCard).join('')}`:''}${cat==='cond'?'<button class="wide" data-act="runNew" style="margin:8px 0">+ Registar corrida</button>':''}${G.map(([l,a,b])=>{const ws=byT.filter(w=>{const m=kwMins(w.id);return m>=a&&m<=b});return ws.length?`<h3>${l}</h3>${ws.map(kwCard).join('')}`:''}).join('')}</div>`}
 function kwStart(id){const w=KW.find(x=>x.id===id),steps=buildKick(id);ui.sheet=null;sheet();runSteps(steps,{title:w.n+' · '+Math.round(sumSecs(steps)/60)+' min',warn:w.type?0:10,level:curLevel(),cat:catOf(w)[0],onDone:()=>{}});R.meta.steps=steps}
 function examTarget(){const t=nextBelt(S.profile.belt);return ORDER.includes(t)?t:'verde'}
 function buildWorkout(mins,focus,level,statusOf){
@@ -269,7 +269,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,testSnooze:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[]});
 let S=DEF();
-const APPV='1.7',AKEY=KEY+'.auto';
+const APPV='1.8',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -571,6 +571,7 @@ function vToday(){
  <details class="card" id="d_steps" ${ui.steps?'open':''}><summary>Ver os ${steps.length} passos (${sumSecs(steps)/60} min)</summary>${steps.map(s=>`<div class="step"><span class="tn" ${s.img?`data-act="tech" data-v="${esc(s.ex||s.img)}" data-l="${s.ex?'':esc(s.label)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(s.img,true)}</i><span class="k-${s.kind}">${esc(s.label)}${s.kind==='work'?(s.set?` · série ${s.set}/${s.sets}`:` · round ${s.round}/${s.rounds}`):''}${s.img?' <span class="mu">ⓘ</span>':''}</span></span><span class="mu">${mmss(s.secs)}</span></div>`).join('')}<p class="mu sm">Toca num exercício para ver como se faz, a carga e vídeos.</p></details>
  <div class="card"><div class="row"><div class="grow"><b>Esta semana: ${wk}/${p.goal} dias ativos</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,wk/p.goal*100)}%"></i></div></div><div style="text-align:right"><b>${goalWeeks(S.sessions,p.goal,ref)}</b><div class="mu sm">semanas seguidas na meta</div></div></div><div class="days">${days}</div><p class="mu sm">Conta como dia ativo qualquer treino de 5 minutos ou mais. Os dias de descanso fazem parte do plano.</p></div>
  ${nb?`<div class="card"><b>Rumo ao cinto ${esc(beltName(nb))}</b><p class="mu sm">${bs&&p.beltDate?`${bs.done}/${bs.classes} aulas · exame a partir de ${fmt(bs.eligible)}`:'Define a data do teu cinto atual no separador Cinto.'}</p></div>`:''}
+ <button class="wide" data-act="runNew" style="margin-bottom:8px">+ Registar corrida</button>
  <button class="ghost wide" data-act="manual">Registar treino feito fora da app</button>
  <p class="mu sm">Se sentires dor aguda, para. Isto não substitui o teu treinador nem avaliação médica.</p>`}
 function vTimer(){
@@ -630,6 +631,49 @@ function vExam(){
  <p class="mu sm">O simulacro mostra cada técnica durante 25 s. No fim fazes a autoavaliação. Toca em ▶ para treinar uma técnica (3 rounds de 40 s).</p></div>
  ${tg==='verde'?`<div class="card"><h2>Blocos do exame (laranja → verde)</h2><ol style="margin:6px 0 0 18px;padding:0">${blocks.map(b=>`<li>${esc(b)}</li>`).join('')}</ol><p class="mu sm">Ordem indicativa. O regulamento que consultei não indica critérios de aprovação, duração, repetições por técnica nem regras do Kick-Light: pergunta ao teu treinador. O simulacro é só autoavaliação.</p></div>`:`<div class="card"><p class="mu sm">O regulamento que consultei só detalha as técnicas acrescentadas em cada nível. A estrutura da prova e os critérios, pergunta ao teu treinador.</p></div>`}
  <div class="card"><h2>Técnicas e blocos</h2><p class="mu sm">Toca no estado para mudar: não treinado → a aprender → seguro → pronto.</p>${sec}</div>`}
+/* ====== v1.8: corridas. Uma corrida é um treino normal com run:{km,secs}; o pace é sempre calculado, nunca guardado ====== */
+const isRun=s=>isObj(s.run)&&Number.isFinite(s.run.km)&&s.run.km>0&&Number.isFinite(s.run.secs)&&s.run.secs>0;
+const fmtKm=x=>String(Math.round(x*100)/100).replace('.',',');
+const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h?h+':'+pad(m)+':'+pad(t%60):m+':'+pad(t%60)};
+const paceOf=(km,secs)=>hms(secs/km);
+const runLine=s=>`${fmtKm(s.run.km)} km · ${hms(s.run.secs)} · ${paceOf(s.run.km,s.run.secs)} min/km`;
+/* o: grupos preenchidos, do mais antigo para o mais recente (d distância, t tempo, p pace). Com dois, calcula o terceiro */
+function runCalc(o,g){const u=o.slice(-2),c=['d','t','p'].find(k=>!u.includes(k));if(u.length<2||u.some(k=>!(g[k]>0)))return null;
+ return [c,c==='p'?g.t/g.d:c==='t'?g.d*g.p:g.t/g.p]}
+function runCheck(km,secs,date){if(!(km>0&&secs>0))return 'Preenche dois destes três: distância, tempo e pace.';
+ if(!okDate(date)||date>today())return 'Escolhe a data da corrida, de hoje ou anterior.';
+ if(km<.1||km>200)return 'A distância tem de estar entre 0,1 e 200 km.';if(secs<60||secs>86400)return 'O tempo tem de estar entre 1 minuto e 24 horas.';
+ const p=secs/km;return p<120||p>1800?`O pace dá ${hms(p)} min/km, o que não parece certo. Confirma a distância e o tempo.`:''}
+function runGroups(){const v=i=>{const x=num($(i).value);return x>0?x:0};return {d:v('ru_km'),t:v('ru_h')*3600+v('ru_m')*60+v('ru_s'),p:v('ru_pm')*60+v('ru_ps')}}
+function runFill(k,x){if(k==='d'){$('ru_km').value=x?fmtKm(x):'';return}x=Math.round(x||0);const set=(i,n,z)=>{$(i).value=x?(z?pad(n):n):''};
+ if(k==='p'){set('ru_pm',Math.floor(x/60));set('ru_ps',x%60,1)}else{const h=Math.floor(x/3600);$('ru_h').value=h||'';set('ru_m',Math.floor(x%3600/60));set('ru_s',x%60,1)}}
+function runInput(k){const sh=ui.sheet,g=runGroups(),had=sh.calc;sh.o=sh.o.filter(x=>x!==k&&x!==had);if(g[k]>0)sh.o.push(k);
+ if(had&&had!==k&&sh.o.length<2){runFill(had,0)}
+ const r=runCalc(sh.o,g);sh.calc=r?r[0]:null;sh.val=r?r[1]:0;if(r)runFill(r[0],r[1]);runMark()}
+function runMark(){for(const k of ['d','t','p']){const e=$('ru_c_'+k);if(e)e.textContent=ui.sheet.calc===k?' · calculado':''}}
+function runSheet(sh){const s=sh.id?S.sessions.find(x=>x.id===sh.id):null,chips=(k,opts)=>`<div class="chips">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
+ const f=(i,k,l,m)=>`<label class="grow" style="margin:4px 0">${l}<input id="${i}" data-run="${k}" inputmode="${m||'numeric'}" autocomplete="off"></label>`,row='class="row" style="flex-wrap:nowrap"',tag=k=>`<span class="mu sm" id="ru_c_${k}" style="font-weight:400"></span>`;
+ return `<div class="modal"><div><h2>${s?'Editar corrida':'Registar corrida'}</h2><p class="mu sm">Preenche dois destes três e a app calcula o outro.</p>
+ <label>Data<input id="ru_date" type="date" max="${today()}" value="${s?esc(s.date.slice(0,10)):today()}"></label>
+ <h3>Distância${tag('d')}</h3><div ${row}>${f('ru_km','d','Quilómetros','decimal')}</div>
+ <h3>Tempo${tag('t')}</h3><div ${row}>${f('ru_h','t','Horas')}${f('ru_m','t','Minutos')}${f('ru_s','t','Segundos')}</div>
+ <h3>Pace, por quilómetro${tag('p')}</h3><div ${row}>${f('ru_pm','p','Minutos')}${f('ru_ps','p','Segundos')}</div>
+ <h3>Quanto te custou? (opcional)</h3>${chips('rpe',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]))}<p class="mu sm" id="rpelab">${sh.rpe?esc(RPEL[sh.rpe]):'1 = muito leve · 5 = difícil · 10 = máximo'}</p>
+ <h3>Dor ou desconforto? (opcional)</h3>${chips('pain',[['nenhuma','Nenhuma'],['ligeira','Ligeira'],['forte','Forte']])}
+ <label>Nota (opcional)<input id="ru_note" maxlength="200" placeholder="Ex.: à beira-rio, com vento" value="${s?esc(s.note):''}"></label>
+ <div class="row"><button class="ghost grow" data-act="sheetClose">Cancelar</button><button class="pri grow" data-act="runSave">Guardar corrida</button></div></div></div>`}
+function runOpen(id){const s=id?S.sessions.find(x=>x.id===id&&isRun(x)):null;ui.sheet={type:'run',id:s?id:null,o:s?['d','t']:[],calc:s?'p':null,rpe:s?s.rpe:null,pain:s?s.pain:null};sheet();
+ if(s){runFill('d',s.run.km);runFill('t',s.run.secs);runFill('p',s.run.secs/s.run.km);runMark()}}
+/* não passa por addSession: uma corrida não deve mexer no nível dos treinos de kickboxing e força */
+function runSave(){const sh=ui.sheet,g=runGroups();if(sh.calc)g[sh.calc]=sh.val;const km=Math.round(g.d*1000)/1000,secs=Math.round(g.t),date=$('ru_date').value,bad=runCheck(km,secs,date);if(bad){info('Confirma a corrida',bad);return}
+ const minutes=Math.max(1,Math.round(secs/60)),s=sh.id?S.sessions.find(x=>x.id===sh.id):null,n=s||{id:uid(),title:'Corrida',feedback:''};
+ Object.assign(n,{date,minutes,cat:'cond',note:$('ru_note').value.trim().slice(0,200),run:{...(n.run||{}),km,secs}});if(sh.rpe){n.rpe=sh.rpe;n.load=sh.rpe*minutes}if(sh.pain)n.pain=sh.pain;
+ if(!s)S.sessions.push(n);save();ui.sheet=null;sheet();render();if(!BLOCKED)toast('Corrida guardada: '+runLine(n))}
+function runsCard(){const L=S.sessions.filter(isRun),by={};for(const s of L){const w=weekStart(parse(s.date)),b=by[w]=by[w]||{km:0,secs:0};b.km+=s.run.km;b.secs+=s.run.secs}
+ const ws=Object.keys(by).sort().slice(-8),mx=Math.max(...ws.map(w=>by[w].km)),km=L.reduce((a,s)=>a+s.run.km,0),now=by[weekStart(new Date())];
+ return `<div class="card" id="runs"><h2>Corridas</h2>${L.length?`<div class="row"><div class="grow"><b>${L.length}</b><div class="mu sm">${L.length===1?'corrida':'corridas'}</div></div><div class="grow"><b>${fmtKm(km)} km</b><div class="mu sm">no total</div></div><div class="grow"><b>${fmtKm(now?now.km:0)} km</b><div class="mu sm">esta semana</div></div></div>
+ <h3>Quilómetros e pace médio por semana</h3>${ws.map(w=>`<div class="row" style="flex-wrap:nowrap"><span class="mu sm" style="width:56px;flex:none">${fmt(w).slice(0,6).replace(/\/$/,'')}</span><div class="bar grow"><i style="width:${by[w].km/mx*100}%"></i></div><span class="sm" style="width:124px;flex:none;text-align:right">${fmtKm(by[w].km)} km · ${paceOf(by[w].km,by[w].secs)}</span></div>`).join('')}`:'<p class="mu sm">Regista a distância e o tempo, e vê aqui os quilómetros e o pace de cada semana.</p>'}
+ <button class="pri wide" data-act="runNew" style="margin-top:10px">+ Registar corrida</button></div>`}
 function vLog(){
  const ses=[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
  const tm=S.sessions.reduce((a,s)=>a+s.minutes,0);
@@ -638,8 +682,9 @@ function vLog(){
  return `<h1>Registo</h1><div class="card"><div class="row"><div class="grow"><b>${S.sessions.length}</b><div class="mu sm">treinos</div></div><div class="grow"><b>${Math.round(tm/60*10)/10} h</b><div class="mu sm">tempo total</div></div><div class="grow"><b>${activeDays(S.sessions).size}</b><div class="mu sm">dias ativos</div></div></div>
  ${ws.length?`<h3>Minutos por semana</h3>`+ws.map(w=>`<div class="row"><span class="mu sm" style="width:64px">${fmt(w).slice(0,6)}</span><div class="bar grow"><i style="width:${weeks[w]/mx*100}%"></i></div><span class="sm">${weeks[w]}</span></div>`).join(''):''}
  <h3>Conquistas</h3>${BADGES.map(([n,f])=>`<span class="badge ${f(S)?'on':''}">${f(S)?'★ ':''}${esc(n)}</span>`).join('')}</div>
+ ${runsCard()}
  ${evoCards()}
- <h2>Treinos</h2>${ses.length?ses.map(s=>`<div class="card"><div class="row"><b class="grow">${fmt(s.date)} · ${s.minutes} min</b><button class="ghost sm" data-act="delSession" data-v="${s.id}">Apagar</button></div><p class="mu sm">${esc(s.title||'Treino')}${s.rpe?' · esforço '+s.rpe+'/10':s.feedback?' · foi '+esc({facil:'fácil',ok:'adequado',dificil:'difícil'}[s.feedback]):''}${s.pain&&s.pain!=='nenhuma'?' · dor '+esc(s.pain):''}${s.hr&&s.hr.rec?' · pulsação '+s.hr.end+'→'+s.hr.rec:''}${s.note?'<br>'+esc(s.note):''}</p></div>`).join(''):'<p class="mu">Ainda sem treinos. O primeiro é o mais importante.</p>'}`}
+ <h2>Treinos</h2>${ses.length?ses.map(s=>`<div class="card"><div class="row"><b class="grow">${fmt(s.date)} · ${s.minutes} min</b>${isRun(s)?`<button class="ghost sm" data-act="runEdit" data-v="${esc(s.id)}">Editar</button>`:''}<button class="ghost sm" data-act="delSession" data-v="${s.id}">Apagar</button></div><p class="mu sm">${esc(s.title||'Treino')}${isRun(s)?' · '+runLine(s):''}${s.rpe?' · esforço '+s.rpe+'/10':s.feedback?' · foi '+esc({facil:'fácil',ok:'adequado',dificil:'difícil'}[s.feedback]):''}${s.pain&&s.pain!=='nenhuma'?' · dor '+esc(s.pain):''}${s.hr&&s.hr.rec?' · pulsação '+s.hr.end+'→'+s.hr.rec:''}${s.note?'<br>'+esc(s.note):''}</p></div>`).join(''):'<p class="mu">Ainda sem treinos. O primeiro é o mais importante.</p>'}`}
 
 /* ====== v1.6: instalar no ecrã principal, cópias automáticas ====== */
 function standalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
@@ -848,10 +893,11 @@ function addSession(o){S.sessions.push({id:uid(),date:today(),minutes:o.minutes,
  if(o.extra&&o.extra.pain==='forte'){p.level=Math.max(1,p.level-1);p.easy=0;p.hard=0}else if(o.feedback==='facil'){p.easy++;p.hard=0;if(p.easy>=3){p.level=Math.min(5,p.level+1);p.easy=0}}else if(o.feedback==='dificil'){p.hard++;p.easy=0;if(p.hard>=2){p.level=Math.max(1,p.level-1);p.hard=0}}else{p.easy=0;p.hard=0}save()}
 function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='feedback')m.innerHTML=fbSheet(sh);
+ if(sh.type==='run')m.innerHTML=runSheet(sh);
  if(sh.type==='tests')m.innerHTML=testsSheet();
  if(sh.type==='posture')m.innerHTML=postureSheet(sh);
  if(sh.type==='goals')m.innerHTML=goalsSheet(sh);
- if(sh.type==='manual')m.innerHTML=`<div class="modal"><div><h2>Registar treino</h2><label>Minutos<input id="mm" type="number" inputmode="numeric" value="20"></label><label>O que fizeste?<input id="mt" placeholder="Ex.: aula na escola, saco, corrida"></label><div class="row"><button class="ghost grow" data-act="sheetClose">Cancelar</button><button class="pri grow" data-act="manualSave">Guardar</button></div></div></div>`;
+ if(sh.type==='manual')m.innerHTML=`<div class="modal"><div><h2>Registar treino</h2><label>Minutos<input id="mm" type="number" inputmode="numeric" value="20"></label><label>O que fizeste?<input id="mt" placeholder="Ex.: aula na escola, saco, natação"></label><div class="row"><button class="ghost grow" data-act="sheetClose">Cancelar</button><button class="pri grow" data-act="manualSave">Guardar</button></div></div></div>`;
  if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><div class="row"><input id="cdate" type="date" value="${today()}" style="width:auto"><button class="pri" data-act="classAdd">Adicionar</button></div><p class="mu sm">Só contam 12 aulas por mês no cálculo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='kw'){const w=KW.find(x=>x.id===sh.id),rs=wRounds(w),fav=(S.favs||[]).includes(w.id);m.innerHTML=`<div class="modal"><div><h2>${esc(w.n)}</h2><p class="mu">${esc(w.d)}</p><p><b>${kwMins(w.id)} min</b> · ${w.type==='pairs'?`${w.sets} séries de cada, aos pares (30 s entre os dois, ${w.rr} s entre séries)`:w.type?kwSub(w):`${w.warm} min de aquecimento · ${rs.length} rounds de ${mmss(w.r)} com ${w.rest} s de descanso · ${w.cool||2} min de retorno à calma`}</p>${rs.map((r,i)=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(r[2])}" data-l="${esc(r[0])}"><i class="thumb" style="width:46px;height:46px">${figSVG(r[2],true)}</i><span>${i+1}. ${esc(r[0])} <span class="mu">ⓘ</span><br><span class="mu sm">${esc(r[1])}</span></span></span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="pri grow" data-act="kwStart" data-v="${w.id}">▶ Começar</button><button data-act="kwFav" data-v="${w.id}">${fav?'★ Favorito':'☆ Favorito'}</button></div><button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='tech'){const id=sh.id,ex=EX[id],isExam=ORDER.some(t=>EXAM[t].some(it=>it[1]===id)),title=sh.label||exName(id),ld=S.loads&&S.loads[id];
@@ -912,6 +958,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'skipTests':{ui.skipTests=true;render();break}
  case 'pzSave':{const sh=ui.sheet;S.posture=S.posture||[];S.posture.push({id:uid(),date:today(),view:sh.view,m:sh.m});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Avaliação guardada');break}
  case 'testSave':{const v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});S.profile.testSnooze='';ui.skipTests=false;save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Testes guardados');break}
+ case 'runNew':runOpen();break;
+ case 'runEdit':runOpen(v);break;
+ case 'runSave':runSave();break;
  case 'manual':ui.sheet={type:'manual'};sheet();break;
  case 'manualSave':{const mn=Math.max(1,Math.min(300,Math.floor(Number($('mm').value)||0)));if(!mn)break;addSession({minutes:mn,title:($('mt').value||'Treino manual').slice(0,80)});ui.sheet=null;sheet();render();break}
  case 'sheetClose':ui.sheet=ui.sheet&&ui.sheet.back&&!R?ui.sheet.back:null;sheet();break;
@@ -970,6 +1019,7 @@ document.addEventListener('change',async e=>{const t=e.target.closest('[data-act
  else if(a==='mobMins'){p.mobMins=Number(t.value);save();ui.mins=null}
  else if(a==='videoPick'){const f=t.files&&t.files[0];t.value='';if(!f)return;if(f.size>300e6){toast('Ficheiro demasiado grande (máx. 300 MB)');return}ui.sheet={type:'video',blob:f,draft:{id:uid(),date:today(),type:f.type,size:f.size,tag:'',note:'',checks:{}}};sheet()}
  else if(a==='import'){const f=t.files&&t.files[0];t.value='';if(!f)return;try{await importData(JSON.parse(await f.text()))}catch(err){info('Falha na importação',err.message)}}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.run;if(k&&ui.sheet&&ui.sheet.type==='run')runInput(k)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.id==='d_pers')ui.pers=t.open;else if(t.id==='d_steps')ui.steps=t.open},true);
 render();
 if(LOADFIX)info('Registos recuperados','Os dados guardados neste aparelho estavam danificados. Foi reposta a cópia automática de '+fmt(LOADFIX)+'.');
