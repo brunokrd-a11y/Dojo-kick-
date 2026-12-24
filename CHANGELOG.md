@@ -1,5 +1,5 @@
 # Registo de alterações
-## 1.8 — candidata, não publicada (24/12/2026)
+## 1.8 — 24/12/2026
 - Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
 - Cartão "Corridas" no Registo, com quilómetros e pace médio por semana.
 - As corridas contam como condição física e como dia ativo, e não mexem no nível dos outros treinos.
