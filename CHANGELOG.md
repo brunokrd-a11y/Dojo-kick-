@@ -1,4 +1,10 @@
 # Registo de alterações
+## 1.9 — 25/12/2026
+- Pronta para colegas testarem: quem abre a app pela primeira vez já não recebe a data do cinto e as 17 aulas do autor (a conversão da v0.9 passa a aplicar-se só a quem já tinha registos guardados).
+- Boas-vindas no Hoje para quem começa: cinto atual, data do cinto e aulas feitas desde então. Também dá para colar uma cópia.
+- Cartão "Dar a tua opinião" em Mais: abre a mensagem no WhatsApp (ou noutra app), com um resumo de uso das últimas 4 semanas, só números, se a pessoa quiser.
+- O esquema continua a ser o 1.
+
 ## 1.8 — 24/12/2026
 - Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
 - Cartão "Corridas" no Registo, com quilómetros e pace médio por semana.

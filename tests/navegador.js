@@ -62,6 +62,16 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   assert.ok(r.n > 20); assert.deepEqual(r.falhas, []); passo('todos os ' + r.n + ' treinos do catálogo e os gerados têm passos válidos');
   assert.equal(r.max12, 12); assert.equal(r.fev, '2026-02-28'); assert.equal(r.dias, 1); passo('regras do cinto e da semana');
 
+  p = await abrir(); const perfil = () => p.evaluate(() => ({ ...S.profile }));
+  let pf = await perfil(); assert.deepEqual([pf.beltDate, pf.prevClasses], ['', 0]); assert.equal(await ler(p), null); assert.equal(await p.locator('#welcome').count(), 1); passo('colega novo: não recebe a data do cinto nem as aulas do autor, e vê as boas-vindas');
+  await p.selectOption('#w_belt', 'amarelo'); await p.fill('#w_date', '2026-09-15'); await p.fill('#w_prev', '22'); await p.click('[data-act=welcomeSave]');
+  pf = await perfil(); assert.deepEqual([pf.belt, pf.beltDate, pf.prevClasses, pf.welcomed], ['amarelo', '2026-09-15', 22, true]); assert.equal(JSON.parse(await ler(p)).profile.belt, 'amarelo'); assert.equal(await p.locator('#welcome').count(), 0);
+  await p.click('nav button[data-v=cinto]'); assert.match(await p.textContent('#app'), /Para o cinto Laranja/); passo('boas-vindas: guarda cinto, data e aulas, e o Cinto calcula o caminho');
+  await p.evaluate(() => { S.sessions.push({ id: 'f1', date: today(), minutes: 20, title: 'A' }); S.classes.push({ id: 'k1', date: today() }); save(); ui.tab = 'mais'; render(); });
+  await p.fill('#fb_tx', 'falta <b>som</b>'); const fb = await p.evaluate(() => feedbackText()); assert.match(fb, /DOJO Kick 1\.9/); assert.match(fb, /falta <b>som<\/b>/); assert.match(fb, /1 treinos em 1 dias, 1 aulas/);
+  await p.uncheck('#fb_st'); assert.doesNotMatch(await p.evaluate(() => feedbackText()), /semanas/); passo('opinião: texto com versão e, se a pessoa quiser, resumo de uso só com números');
+  p = await abrir({ [KEY]: JSON.stringify({ v: 1, profile: { belt: 'laranja' }, sessions: [], classes: [] }) }); pf = await perfil(); assert.deepEqual([pf.beltDate, pf.prevClasses, pf.mig09], ['2026-03-21', 17, true]); assert.equal(await p.locator('#welcome').count(), 0); passo('registos antigos do autor sem a conversão da v0.9 continuam a recebê-la');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
