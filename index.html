@@ -48,7 +48,7 @@ details>summary{cursor:pointer;font-weight:700;list-style:none;padding:2px 0}det
 #dlg .modal{z-index:40;align-items:center}#dlg .modal>div{border-radius:20px;max-width:420px;margin:16px;border-top:3px solid var(--acc)}
 #dlg textarea{min-height:140px;font:12px/1.35 ui-monospace,Menlo,monospace}
 .fig svg.anim{max-width:100%}
-.kw .tn b{font-size:15px}
+.kw .tn b{font-size:15px}.ver{color:var(--acc);font-size:13px;font-weight:600}
 #app a:not(.btn),.modal .why a{color:var(--acc)}
 button.cat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:13px}button.cat .thumb{width:56px;height:56px}button.cat .mu{font-weight:500;font-size:11px}.kw .thumb{width:52px;height:52px}
 .lk{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #262626}.lk a{flex:1;min-width:0;color:var(--acc);overflow-wrap:anywhere;text-decoration:none;font-weight:600}
@@ -165,7 +165,9 @@ const SLOTS={A:[[['gobletSquat','lunge'],['squat','lungeBw']],[['pullup','row','
  B:[[['deadlift','gobletSquat','rdlDb'],['squat','lungeBw']],[['floorPress','pushup','pike'],[]],[['row','pullup','rowDb','chinup'],['superman']],[['lunge','donkey','bridge1'],[]],[['reverseFly','ohp','ohpBb'],['wallAngel','pike']],[['hangKnee','plank','deadBug'],[]]]};
 const MOBX=['hipFlexor','hamstring','deepSquat','thorRot','chest','deadHang','chinTuck','wallAngel'];
 const UNI={hipFlexor:1,hamstring:1,thorRot:1,chest:1};
-function weekIdx(d){const x=d||new Date();return Math.floor((Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5+3)/7)}
+/* v1.17: data para que se monta um treino; só muda enquanto se vê o próximo treino */
+let BDAY=null;
+function weekIdx(d){const x=d||BDAY||new Date();return Math.floor((Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5+3)/7)}
 const rot=(a,k)=>a.map((_,i)=>a[(i+(k%a.length)+a.length)%a.length]);
 function strengthPlan(v,d,kit=KITALL){const blk=Math.floor(weekIdx(d)/2)%2,used=[];return SLOTS[v].map(([main,alt])=>{let o=main.filter(x=>canDo(x,kit));if(!o.length)o=alt;const f=o.filter(x=>!used.includes(x));if(f.length)o=f;const id=o[Math.min(blk,o.length-1)];used.push(id);return id})}
 const approach=id=>EX[id].load?['Aproximação: '+EX[id].n+' leve','Faz 5–8 repetições com pouco peso para preparar o primeiro exercício.']:NEED[id]?['Aproximação: '+EX[id].n,'Suspende-te na barra e puxa só as omoplatas para baixo, 5–8 vezes.']:['Aproximação: '+EX[id].n+' devagar','Faz 5–8 repetições lentas, sem chegar ao cansaço.'];
@@ -195,7 +197,7 @@ const mobList=kit=>MOBX.filter(x=>canDo(x,kit));
 function buildMobility(mins,level,kit=KITALL){
  const total=Math.round(mins*60),prep=5,warm=mins<=5?30:60,cool=30,H=30,T=10;
  const steps=[{kind:'prep',secs:prep,label:'Prepara-te',cue:'Respira devagar. Sem dor: só tensão confortável.',img:'calm'},wstep('warm',warm,'Saltar à corda (muito leve)','Só para aquecer o corpo antes de alongar.','rope',{ex:'rope'})];
- let avail=total-prep-warm-cool;const list=rot(mobList(kit),Math.floor(Date.now()/864e5));let i=0,k=0;
+ let avail=total-prep-warm-cool;const list=rot(mobList(kit),Math.floor((BDAY?+BDAY:Date.now())/864e5));let i=0,k=0;
  while(avail>=H+T||k<2){const id=list[i%list.length];i++;const e=EX[id];for(let s=1;s<=2;s++){if(avail<H&&k>=2)break;k++;steps.push(wstep('work',H,e.n+(UNI[id]?(s===1?' · lado direito':' · lado esquerdo'):''),e.rx+' · '+e.c[1],id,{ex:id,set:s,sets:2,round:k}));avail-=H;if(avail>=T+H){steps.push(wstep('rest',T,'Muda de posição','',id));avail-=T}}}
  if(steps.at(-1).kind==='rest')steps.pop();
  steps.forEach(s=>{if(s.kind==='work')s.rounds=k});
@@ -305,10 +307,10 @@ function buildW(w,kit=KITALL){const steps=[{kind:'prep',secs:5,label:'Prepara-te
  return null}
 function kwSub(w){const r=wRounds(w);return w.type==='pairs'?`${r.length} exercícios · ${w.sets} séries`:w.type==='hold'||w.type==='plan'?`${r.length} ${w.mode==='mob'?'movimentos':'posições'}`:`${r.length} rounds de ${mmss(w.r)}`}
 function kwCard(w,why){const fav=(S.favs||[]).includes(w.id);
- return `<div class="sk kw"><span class="tn" data-act="kwOpen" data-v="${w.id}"><i class="thumb">${figSVG(w.img,true)}</i><span><b>${esc(w.n)}</b><br><span class="mu sm">${kwMins(w.id)} min · ${kwSub(w)}${why?`<br>${esc(why)}`:''}</span></span></span><span class="row" style="flex-wrap:nowrap"><button class="sm" data-act="kwFav" data-v="${w.id}" aria-label="${fav?'Tirar dos favoritos':'Pôr nos favoritos'}">${fav?'★':'☆'}</button><button class="pri sm" data-act="kwStart" data-v="${w.id}" aria-label="Começar">▶</button></span></div>`}
+ return `<div class="sk kw"><span class="tn" data-act="kwOpen" data-v="${w.id}"><i class="thumb">${figSVG(w.img,true)}</i><span><b>${esc(w.n)}</b><br><span class="mu sm">${kwMins(w.id)} min · ${kwSub(w)}${why?`<br>${esc(why)}`:''}</span><br><span class="ver">Ver exercícios ›</span></span></span><span class="row" style="flex-wrap:nowrap"><button class="sm" data-act="kwFav" data-v="${w.id}" aria-label="${fav?'Tirar dos favoritos':'Pôr nos favoritos'}">${fav?'★':'☆'}</button><button class="pri sm" data-act="kwStart" data-v="${w.id}" aria-label="Começar">▶</button></span></div>`}
 function kwList(){const cat=ui.cat||'kick',C=CATS.find(c=>c[0]===cat),f=S.favs||[],kit=catKit(),all=KW.filter(w=>catOf(w).includes(cat)),inC=all.filter(w=>kwFits(w,kit)),out=all.filter(w=>!kwFits(w,kit)),fv=inC.filter(w=>f.includes(w.id)),rest=inC.filter(w=>!f.includes(w.id));
  const G=[['Até 10 min',0,10],['10 a 20 min',11,20],['20 a 30 min',21,32],['30 a 45 min',33,47],['1 hora',48,999]],byT=[...rest].sort((a,b)=>kwMins(a.id)-kwMins(b.id));
- return `<div class="card" id="ckit"><h2>Que material tens?</h2>${kitChips(kit,'ckTog')}<p class="mu sm">Mostra só os treinos que podes fazer com isto. Para mudar o treino do dia, escolhe o material no Hoje.</p>${kitFull(kit)?'':`<h3>Propostos para ti</h3>${propList(kit)}`}</div><div class="chips" style="margin:8px 0">${CATS.map(c=>`<span class="chip ${c[0]===cat?'on':''}" data-act="cat" data-v="${c[0]}">${c[1]}</span>`).join('')}</div><div class="card"><h2>Treinos de ${esc(C[1].toLowerCase())}</h2><p class="mu sm">${C[3]}</p><p class="mu sm">Organizados por tempo. Toca no nome para ver os rounds; ▶ começa logo; ☆ guarda nos favoritos.</p>${fv.length?`<h3>Favoritos</h3>${fv.map(w=>kwCard(w)).join('')}`:''}${cat==='cond'?'<button class="wide" data-act="runNew" style="margin:8px 0">+ Registar corrida</button>':''}${G.map(([l,a,b])=>{const ws=byT.filter(w=>{const m=kwMins(w.id);return m>=a&&m<=b});return ws.length?`<h3>${l}</h3>${ws.map(w=>kwCard(w)).join('')}`:''}).join('')}${out.length?`<details style="margin-top:12px"><summary>Pedem mais material (${out.length})</summary>${out.map(w=>kwCard(w)+`<p class="mu sm" style="margin:0 0 8px">Falta: ${esc(kwLacks(w,kit))}</p>`).join('')}</details>`:''}</div>`}
+ return `<div class="card" id="ckit"><h2>Que material tens?</h2>${kitChips(kit,'ckTog')}<p class="mu sm">Mostra só os treinos que podes fazer com isto. Para mudar o treino do dia, escolhe o material no Hoje.</p>${kitFull(kit)?'':`<h3>Propostos para ti</h3>${propList(kit)}`}</div><div class="chips" style="margin:8px 0">${CATS.map(c=>`<span class="chip ${c[0]===cat?'on':''}" data-act="cat" data-v="${c[0]}">${c[1]}</span>`).join('')}</div><div class="card"><h2>Treinos de ${esc(C[1].toLowerCase())}</h2><p class="mu sm">${C[3]}</p><p class="mu sm">Organizados por tempo. Toca no nome para ver os exercícios sem começar; ▶ começa logo; ☆ guarda nos favoritos.</p>${fv.length?`<h3>Favoritos</h3>${fv.map(w=>kwCard(w)).join('')}`:''}${cat==='cond'?'<button class="wide" data-act="runNew" style="margin:8px 0">+ Registar corrida</button>':''}${G.map(([l,a,b])=>{const ws=byT.filter(w=>{const m=kwMins(w.id);return m>=a&&m<=b});return ws.length?`<h3>${l}</h3>${ws.map(w=>kwCard(w)).join('')}`:''}).join('')}${out.length?`<details style="margin-top:12px"><summary>Pedem mais material (${out.length})</summary>${out.map(w=>kwCard(w)+`<p class="mu sm" style="margin:0 0 8px">Falta: ${esc(kwLacks(w,kit))}</p>`).join('')}</details>`:''}</div>`}
 function kwStart(id){const w=KW.find(x=>x.id===id),steps=buildKick(id);ui.sheet=null;sheet();runSteps(steps,{title:w.n+' · '+Math.round(sumSecs(steps)/60)+' min',warn:w.type?0:10,level:curLevel(),cat:catOf(w)[0],onDone:()=>{}});R.meta.steps=steps}
 function examTarget(){const t=nextBelt(S.profile.belt);return ORDER.includes(t)?t:'verde'}
 function buildWorkout(mins,focus,level,statusOf,kit=kitOn(today())){return swapRope(buildDay(mins,focus,level,statusOf,kit),kit)}
@@ -342,7 +344,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.16',AKEY=KEY+'.auto';
+const APPV='1.17',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -899,7 +901,26 @@ function comboSheet(sh){const r=needRest(),c=buildCombo(sh.f,sh.m),opt=i=>`<h3>$
  return `<div class="modal"><div><h2>Dois treinos seguidos</h2><p class="mu sm">A app propõe dois treinos diferentes, dentro dos teus objetivos. Podes trocar.</p>${r?`<p class="sm">${esc(r)}</p>`:''}${opt(0)}${opt(1)}
  <button class="ghost wide" data-act="coSwap" style="margin-top:10px">Trocar a ordem</button>
  <p class="sm"><b>Total: ${Math.round(sumSecs(c.steps)/60)} min.</b> Material: ${esc(kitName(kitOn(today())))}.</p><p class="mu sm">Alongas só uma vez, no fim. Ficam registados como dois treinos. Técnica primeiro e alongamentos no fim é uma escolha da app.</p>
+ <button class="wide" data-act="prevOpen" data-v="combo">Ver os exercícios</button>
  <div class="row" style="margin-top:10px"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="coGo">▶ Começar</button></div></div></div>`}
+/* ====== v1.17: ver os exercícios de um treino sem o começar. Só mostra: não liga o relógio nem guarda nada ====== */
+function prevOf(sh){
+ if(sh.k==='les'){const l=lesBy(sh.id);return {t:`Aula ${lesNo(l)}: ${l.n}`,d:sh.s?'Versão curta. ':'Versão completa. ',steps:buildLesson(l.id,sh.s),go:lesToday().no?'':`data-act="lesGo" data-v="${l.id}"${sh.s?' data-s="1"':''}`}}
+ if(sh.k==='combo')return {t:sh.f.map(f=>FOCUSNAME[f]).join(' + '),d:'',steps:buildCombo(sh.f,sh.m).steps,go:'data-act="coGo"',parts:sh.f.map(f=>FOCUSNAME[f])};
+ if(sh.k==='seg'){const n=nextTraining();if(!n)return null;BDAY=parse(n.r.date);try{return {t:nextWhen(n)+': '+FOCUSNAME[n.r.focus],d:'É a previsão de hoje: pode mudar com o que registares até lá. ',steps:buildWorkout(n.r.mins,n.r.focus,S.profile.level,statusOf,kitOn(n.r.date)),go:''}}finally{BDAY=null}}
+ return {t:FOCUSNAME[curFocus()],d:'',steps:buildWorkout(curMins(),curFocus(),curLevel(),statusOf),go:'data-act="startWorkout"'}}
+/* junta as séries e os rounds repetidos do mesmo exercício, por parte do treino */
+function prevGroups(steps){const out=[];let g=null,part=0;
+ for(const s of steps){if(s.kind==='rest'&&/^Agora: /.test(s.label)){part++;g=null;continue}if(s.kind==='prep'||s.kind==='rest')continue;
+  if(!g||g.kind!==s.kind)out.push(g={kind:s.kind,part,items:[]});
+  const label=s.label.replace(/ · lado (direito|esquerdo)$/,''),x=g.items.find(i=>i.label===label&&i.img===s.img);
+  if(x){x.secs.push(s.secs);if(s.label!==label)x.side=1}else g.items.push({label,img:s.img,ex:s.ex,cue:s.kind==='work'&&s.ex&&EX[s.ex]?EX[s.ex].rx+' · '+EX[s.ex].c[0]:s.cue||'',set:s.set,side:s.label!==label,kind:s.kind,secs:[s.secs]})}
+ return out}
+function prevTime(x){const n=x.secs.length;if(n===1)return mmss(x.secs[0]);return x.secs.every(v=>v===x.secs[0])?`${n} × ${mmss(x.secs[0])}`:`${n} × (${mmss(x.secs.reduce((a,v)=>a+v,0))})`}
+function prevSheet(sh){const p=prevOf(sh);if(!p)return '';const G=prevGroups(p.steps),nw=new Set(G.filter(g=>g.kind==='work').flatMap(g=>g.items.map(i=>i.label))).size;let last=-1;
+ return `<div class="modal"><div id="prev"><h2>${esc(p.t)}</h2><p class="mu sm">${esc(p.d)}${Math.round(sumSecs(p.steps)/60)} min · ${nw} ${nw===1?'exercício':'exercícios'}. Toca num exercício para ver como se faz. O treino não começa.</p>
+ ${G.map(g=>{const h=p.parts&&g.part!==last?`<h2 style="margin-top:18px">${g.part+1}.º treino: ${esc(p.parts[g.part])}</h2>`:'';last=g.part;return h+`<h3>${({warm:'Aquecimento',work:'Treino',cool:'Retorno à calma'})[g.kind]}</h3>`+g.items.map(x=>`<div class="step"><span class="tn" ${x.img?`data-act="tech" data-v="${esc(x.ex||x.img)}" data-l="${x.ex?'':esc(x.label)}" data-c="${x.ex?'':esc(x.cue)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(x.img,true)}</i><span class="k-${x.kind}">${esc(x.label)}${x.img?' <span class="mu">ⓘ</span>':''}<br><span class="mu sm">${esc(x.cue)}</span></span></span><span class="mu" style="white-space:nowrap">${prevTime(x)}</span></div>`).join('')}).join('')}
+ <div class="row" style="margin-top:14px"><button class="grow" data-act="sheetClose">${sh.back?'Voltar':'Fechar'}</button>${p.go?`<button class="pri grow" ${p.go}>▶ Começar</button>`:''}</div></div></div>`}
 function goalsCard(){if(goalsMode())return '';return `<div class="card" id="goalsOn"><h2>Define os teus objetivos</h2><p class="mu sm">Escolhe até 3 objetivos e quanto tempo tens em cada dia. A app passa a escolher o treino de cada dia com base nisso, nos teus testes e no teu registo.</p><button class="pri" data-act="goalsEdit">Definir objetivos</button></div>`}
 function testDueCard(r){if(!testsDue()||(r&&r.tests))return '';const lt=(S.tests||[]).slice(-1)[0];return `<div class="card warn" id="testDue"><h2>Está na hora dos testes</h2><p class="mu sm">${lt?`Os últimos foram há ${daysAgo(lt.date)} dias.`:'Ainda não fizeste os testes de evolução.'} Demoram cerca de 15 minutos e incluem a foto para a avaliação postural.</p><div class="row"><button class="pri grow" data-act="tests">Fazer agora</button><button class="grow" data-act="testSnooze">Daqui a 3 dias</button></div></div>`}
 function heroAlt(r){if(!r)return '';if(r.tests)return `<div class="hero" id="heroTests"><div class="mu sm">Treino do dia</div><h2 style="margin-top:8px">Dia de testes de evolução</h2><p class="mu sm">${esc(r.why[0])}</p><p class="mu sm">Faz os testes (cerca de 15 min) e depois, se quiseres, a avaliação postural no Registo.</p><button class="pri big wide" data-act="tests">Fazer os testes</button><button class="ghost wide" data-act="skipTests" style="margin-top:6px">Hoje não: mostrar o treino</button></div>`;return ''}
@@ -938,7 +959,7 @@ function whyPlan(r,focus){const c=focusCat(focus),F=planPhase(S,r&&r.date),sc=F&
  ${kitWhy(kitOn(r&&r.date||today()),c)}<h4>O que diz a ciência</h4><p>${esc(sc[0])} <span class="mu">${esc(sc[1])}: ${sc[2].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}.</span></p></div>`}
 function nextTraining(){for(let o=1;o<=7;o++){const r=planDay(o);if(!r.rest)return {o,r}}return null}
 const nextWhen=n=>n.o===1?'Amanhã':DAYN[parse(n.r.date).getDay()];
-function nextCard(done){const n=nextTraining();if(!n)return '';return `<div class="card" id="nextUp">${done?`<div class="coach" style="margin-bottom:10px">${esc(coachLine(S))}</div>`:''}<div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}, ${n.r.mins} min</h2>${kitBtn(n.r.date)}<details ${done?'open':''}><summary>Porquê</summary>${whyPlan(n.r,n.r.focus)}</details></div>`}
+function nextCard(done){const n=nextTraining();if(!n)return '';return `<div class="card" id="nextUp">${done?`<div class="coach" style="margin-bottom:10px">${esc(coachLine(S))}</div>`:''}<div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}, ${n.r.mins} min</h2>${kitBtn(n.r.date)}<button class="wide" data-act="prevOpen" data-v="seg" style="margin:8px 0">Ver os exercícios</button><details ${done?'open':''}><summary>Porquê</summary>${whyPlan(n.r,n.r.focus)}</details></div>`}
 const mesAno=d=>parse(d).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
 function planCard(){const F=planPhase(S),nb=nextBelt(S.profile.belt);if(!nb)return '';
  if(!F)return `<div class="card" id="plan"><h2>O teu plano maior</h2><p class="mu sm">Indica a data do teu último exame e a app monta as fases até ao cinto ${esc(beltName(nb).toLowerCase())}.</p><button data-act="tab" data-v="cinto">Indicar a data</button></div>`;
@@ -961,7 +982,7 @@ function vToday(){
  <h2 style="margin-top:8px">${rec&&rec.rest?'Dia de descanso · ':''}${isLong?'Treino longo · ':''}${esc(FOCUSNAME[focus])}</h2>${kitBtn(ref)}
  <div class="fig">${figAnim(works[0]?works[0].img:'guard')}</div>
  <p class="mu">${works[0]&&works[0].set?`${mins} min · ${new Set(works.map(w=>w.ex)).size} exercícios · ${works.length} séries`:focus==='mobilidade'?`${mins} min · ${new Set(works.map(w=>w.ex)).size} posições`:`${mins} min · ${works.length} rounds de ${mmss(works[0]?.secs||0)}`} · nível ${curLevel()}/5</p>${works[0]&&works[0].set?`<p class="mu sm">${[...new Set(works.map(w=>w.ex))].map(x=>esc(EX[x].n)).join(' · ')}</p>`:''}
- <button class="pri big wide" data-act="startWorkout">▶ Começar treino</button><button class="wide" data-act="combo" style="margin-top:8px">+ Juntar um 2.º treino</button>${!act.has(ref)&&mins>5&&!(rec&&rec.rest)?'<button class="ghost wide" data-act="quick5" style="margin-top:8px">Sem tempo? Faz só 5 minutos</button>':''}
+ <button class="pri big wide" data-act="startWorkout">▶ Começar treino</button><button class="wide" data-act="prevOpen" data-v="dia" style="margin-top:8px">Ver os exercícios</button><button class="wide" data-act="combo" style="margin-top:8px">+ Juntar um 2.º treino</button>${!act.has(ref)&&mins>5&&!(rec&&rec.rest)?'<button class="ghost wide" data-act="quick5" style="margin-top:8px">Sem tempo? Faz só 5 minutos</button>':''}
  ${whyPlan(!ui.focus&&ui.mins==null?planDay(0):null,focus)}</div>
  ${kitCard()}
  ${lesCard('hoje')}
@@ -1187,14 +1208,14 @@ const lesBtns=(l,no)=>`<div class="row" style="margin-top:10px"><button class="$
 function lesCard(where){const {l,rep}=lesNext(),d=Object.keys(lesLog()).length,T=lesToday();if(where==='hoje'&&isNewUser())return '';
  return `<div class="card" id="les_${where}"><div class="mu sm">Aulas guiadas · ${d} de ${AULAS.length} feitas</div><div class="row" style="flex-wrap:nowrap;margin-top:6px"><i class="thumb">${figSVG(lesImg(l),true)}</i><h2 class="grow" style="margin:0;min-width:0">Aula ${lesNo(l)}: ${esc(l.n)}</h2></div>${barH(d/AULAS.length)}<p class="sm">${esc(l.g)}</p><p class="mu sm">${esc(T.t)}</p>${T.no?'':lesBtns(l)}<div class="row" style="margin-top:8px"><button class="ghost grow" data-act="lesOpen" data-v="${l.id}">Ver a aula</button>${where==='prog'?'':'<button class="ghost grow" data-act="tab" data-v="aulas">Programa</button>'}</div></div>`}
 const lnk=(k,n)=>`<a href="${LSRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(n||LSRC[k][0])}</a>`,srcLinks=a=>a.map(k=>lnk(k)).join(', ');
-function lesSheet(sh){const l=lesBy(sh.id),st=buildLesson(l.id),L=lesLog()[l.id],T=lesToday(),nx=lesNext(),sum=k=>Math.round(st.filter(s=>k.includes(s.kind)).reduce((a,s)=>a+s.secs,0)/60),wk=st.filter(s=>s.kind==='work');
+function lesSheet(sh){const l=lesBy(sh.id),L=lesLog()[l.id],T=lesToday(),nx=lesNext();
  return `<div class="modal"><div><div class="mu sm">Módulo ${l.m+1}: ${esc(LMOD[l.m][0])}</div><h2>Aula ${lesNo(l)}: ${esc(l.n)}</h2><p>${esc(l.g)}</p>${L?`<p class="mu sm">Feita ${L.n===1?'1 vez':L.n+' vezes'}, a última a ${fmt(L.date)}: ${L.ok} de 3 pontos conseguidos.</p>`:''}
  <div class="fig" style="max-width:260px;margin:10px auto">${figAnim(lesImg(l))}</div>
  <h3>${l.t?'Como se faz':'Como funciona'}</h3><ol class="sm" style="padding-left:20px;margin:6px 0">${l.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
  <h3>Erros comuns</h3><ul class="sm" style="padding-left:20px;margin:6px 0">${l.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
  <h3>No fim tens de conseguir</h3><ul class="sm" style="padding-left:20px;margin:6px 0">${l.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
  <p class="mu sm">${esc(T.t)}</p>${lesBtns(l,T.no)}
- <details style="margin-top:14px"><summary>Ver a aula completa</summary><p class="mu sm">${sum(['warm'])} min de aquecimento, ${wk.length} rounds e ${sum(['cool'])} min de calma. Não precisas de material nem de parceiro.</p>${st.filter(s=>s.kind!=='prep'&&s.kind!=='rest').map(s=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(s.ex||s.img)}" data-l="${esc(s.label)}"><i class="thumb" style="width:46px;height:46px">${figSVG(s.img,true)}</i><span class="k-${s.kind}">${esc(s.label)}</span></span><span class="mu">${mmss(s.secs)}</span></div>`).join('')}</details>
+ <div class="row" style="margin-top:14px"><button class="grow" data-act="prevOpen" data-v="les" data-id="${l.id}">Ver os exercícios da completa</button><button class="grow" data-act="prevOpen" data-v="les" data-id="${l.id}" data-s="1">Ver os da curta</button></div>
  <div class="why sm"><b>Porquê esta aula</b><ul>${lesWhy(l,nx.l===l?nx.rep:0).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>Fontes da técnica</h4><p>${l.s.length?`Regulamento da FPKMT (lista de técnicas) e ${srcLinks(l.s)}. O texto é da app.`:'Regulamento da FPKMT (lista de técnicas). As indicações são da app: não encontrei uma fonte boa para as confirmar, por isso mostra-as ao teu treinador.'}</p></div>
  <button class="ghost wide" data-act="closeSheet" style="margin-top:12px">Fechar</button></div></div>`}
 function vLessons(){const L=lesLog(),nx=lesNext().l;
@@ -1538,6 +1559,8 @@ function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${
 function afterWorkout(meta,steps){const secs=sumSecs(steps);const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,les:meta.les,exs}}
 function addSession(o){S.sessions.push({id:uid(),date:today(),minutes:o.minutes,title:o.title,feedback:o.feedback||'',note:o.note||'',...(o.extra||{})});const p=S.profile;
  if(o.extra&&o.extra.pain==='forte'){p.level=Math.max(1,p.level-1);p.easy=0;p.hard=0}else if(o.feedback==='facil'){p.easy++;p.hard=0;if(p.easy>=3){p.level=Math.min(5,p.level+1);p.easy=0}}else if(o.feedback==='dificil'){p.hard++;p.easy=0;if(p.hard>=2){p.level=Math.max(1,p.level-1);p.hard=0}}else{p.easy=0;p.hard=0}save()}
+/* a folha de onde se veio, com a posição, para voltar ao mesmo sítio */
+function sheetBack(){const b=ui.sheet;if(!b||!['kw','les','prev','combo'].includes(b.type))return null;const el=$('modal').querySelector('.modal>div');b.sc=el?el.scrollTop:0;return b}
 function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='feedback')m.innerHTML=fbSheet(sh);
  if(sh.type==='run')m.innerHTML=runSheet(sh);
@@ -1547,6 +1570,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='posture')m.innerHTML=postureSheet(sh);
  if(sh.type==='kit')m.innerHTML=kitSheet(sh);
  if(sh.type==='combo')m.innerHTML=comboSheet(sh);
+ if(sh.type==='prev')m.innerHTML=prevSheet(sh);
  if(sh.type==='les')m.innerHTML=lesSheet(sh);
  if(sh.type==='goals')m.innerHTML=goalsSheet(sh);
  if(sh.type==='manual')m.innerHTML=manSheet(sh);
@@ -1554,6 +1578,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='kw'){const w=KW.find(x=>x.id===sh.id),rs=wRounds(w),fav=(S.favs||[]).includes(w.id);m.innerHTML=`<div class="modal"><div><h2>${esc(w.n)}</h2><p class="mu">${esc(w.d)}</p><p><b>${kwMins(w.id)} min</b> · ${w.type==='pairs'?`${w.sets} séries de cada, aos pares (30 s entre os dois, ${w.rr} s entre séries)`:w.type?kwSub(w):`${w.warm} min de aquecimento · ${rs.length} rounds de ${mmss(w.r)} com ${w.rest} s de descanso · ${w.cool||2} min de retorno à calma`}</p>${rs.map((r,i)=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(r[2])}" data-l="${esc(r[0])}"><i class="thumb" style="width:46px;height:46px">${figSVG(r[2],true)}</i><span>${i+1}. ${esc(r[0])} <span class="mu">ⓘ</span><br><span class="mu sm">${esc(r[1])}</span></span></span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="pri grow" data-act="kwStart" data-v="${w.id}">▶ Começar</button><button data-act="kwFav" data-v="${w.id}">${fav?'★ Favorito':'☆ Favorito'}</button></div><button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='tech'){const id=sh.id,ex=EX[id],isExam=ORDER.some(t=>EXAM[t].some(it=>it[1]===id)),title=sh.label||exName(id),ld=S.loads&&S.loads[id];
   m.innerHTML=`<div class="modal"><div><h2>${esc(title)}</h2>${IMG[id]?`<div class="fig" style="max-width:260px;margin:10px auto">${figAnim(id)}</div><div class="fig">${figSVG(id,false)}</div><p class="mu sm">Vista de lado: em cima o movimento, em baixo 1 é o início e 2 o fim. A forma correta é a que o teu treinador ensina.</p>`:''}
+  ${sh.cue?`<p><b>${esc(sh.cue)}</b></p>`:''}
   ${ex?`<p><b>${esc(ex.rx)}</b> <span class="mu sm">· ${esc(ex.eq)}</span></p><ol class="sm" style="padding-left:20px;margin:6px 0">${ex.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:''}
   ${ex&&ex.load?`<div class="row" style="align-items:flex-end"><label class="grow">Carga que usaste (kg)<input id="ldkg" type="text" inputmode="decimal" autocomplete="off" value="${ld?esc(String(ld.kg)):''}"></label><button data-act="loadSave" data-v="${esc(id)}">Guardar</button></div><p class="mu sm">${ld?'Registado a '+fmt(ld.date)+'. ':''}Quando fizeres o topo das repetições em todas as séries e ainda sobrarem 1–2, sobe 1–2,5 kg na vez seguinte.</p>`:''}
   ${linksHTML(id,title)}${isExam&&!R?`<div class="row"><button class="pri grow" data-act="drill" data-v="${id}">▶ Treinar 3 rounds</button><button class="st st${statusOf(id)}" data-act="skill" data-v="${id}">${SN[statusOf(id)]}</button></div>`:''}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">${R?'Voltar ao treino':'Fechar'}</button></div></div>`}
@@ -1589,7 +1614,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'mins':ui.mins=Number(v);render();break;
  case 'focus':ui.focus=v;render();break;
  case 'energy':ui.energy=Number(v);render();break;
- case 'startWorkout':startW(curMins());break;
+ case 'startWorkout':ui.sheet=null;sheet();startW(curMins());break;
  case 'quick5':startW(5);break;
  case 'kitOpen':ui.sheet={type:'kit',date:v,kit:v?kitOn(v):kitUsual()};sheet();break;
  case 'kitTog':ui.sheet.kit=kitTog(ui.sheet.kit,v);sheet();break;
@@ -1635,13 +1660,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'manEdit':manOpen(v);break;
  case 'manAct':manPick(v);break;
  case 'manualSave':await manSave();break;
- case 'sheetClose':ui.sheet=ui.sheet&&ui.sheet.back&&!R?ui.sheet.back:null;sheet();break;
+ case 'sheetClose':{const b=ui.sheet&&ui.sheet.back&&!R?ui.sheet.back:null;ui.sheet=b;sheet();const el=$('modal').querySelector('.modal>div');if(b&&b.sc&&el)el.scrollTop=b.sc;break}
+ case 'prevOpen':{const b=sheetBack();ui.sheet={type:'prev',k:v,id:t.dataset.id,s:!!t.dataset.s,f:b&&b.f,m:b&&b.m,back:b};sheet();break}
  case 'preset':{const all=[{n:'',prep:10,round:180,rest:60,rounds:3,warn:10},{prep:10,round:180,rest:60,rounds:5,warn:10},{prep:10,round:120,rest:60,rounds:3,warn:10},{prep:10,round:20,rest:10,rounds:8,warn:0},...S.presets];ui.tcfg=all[Number(v)];render();break}
  case 'startTimer':{const c=readTimer();ui.tcfg=c;runSteps(timerSteps(c),{title:c.rounds+'×'+mmss(c.round),warn:c.warn,timerOnly:true});break}
  case 'savePreset':{const c=readTimer();S.presets.push({...c,n:c.rounds+'×'+mmss(c.round)+' / '+c.rest+'s'});save();ui.tcfg=c;render();toast('Predefinição guardada');break}
  case 'testSound':{unlockAudio();const ok=await endSnd();say('Teste de som');if(ok)toast('A tocar. Se não ouvires, sobe o volume e desliga o modo silêncio.');else info('O som não tocou','Sobe o volume do iPhone e desliga o modo silêncio (interruptor ou botão de ação). Depois toca outra vez em Testar som.');break}
  case 'skill':{S.skills[v]=((S.skills[v]||0)+1)%4;save();const y=window.scrollY;render();window.scrollTo(0,y);if(ui.sheet&&(ui.sheet.type==='selfcheck'||ui.sheet.type==='tech')){const sc=document.querySelector('#modal .modal>div');const sy=sc?sc.scrollTop:0;sheet();const n2=document.querySelector('#modal .modal>div');if(n2)n2.scrollTop=sy}break}
- case 'tech':ui.sheet={type:'tech',id:v,label:t.dataset.l||'',back:ui.sheet&&['kw','les'].includes(ui.sheet.type)?ui.sheet:null};sheet();break;
+ case 'tech':ui.sheet={type:'tech',id:v,label:t.dataset.l||'',cue:t.dataset.c||'',back:sheetBack()};sheet();break;
  case 'lesOpen':ui.sheet={type:'les',id:v};sheet();break;
  case 'lesGo':lesStart(v,!!t.dataset.s);break;
  case 'kwOpen':ui.sheet={type:'kw',id:v};sheet();break;

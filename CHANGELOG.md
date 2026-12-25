@@ -1,4 +1,10 @@
 # Registo de alterações
+## 1.17 — 26/12/2026
+- Ver os exercícios de um treino sem o começar: no treino de hoje, no próximo treino, nos dois treinos seguidos e nas aulas guiadas (completa e curta). A lista junta as séries do mesmo exercício e tem aquecimento, treino e calma.
+- Tocar num exercício mostra o movimento e as indicações, e voltar leva ao mesmo sítio da lista.
+- Nos cartões dos treinos passa a dizer "Ver exercícios". Tocar no nome já os mostrava, mas não se percebia.
+- Ver não regista nada nem mexe no nível. O esquema continua a ser o 1.
+
 ## 1.16 — 26/12/2026
 - Aulas guiadas: um programa de 24 aulas para fazer sozinho, sem material, em 4 módulos. Cobre as 17 técnicas de braços e pernas da lista do exame de verde. Cada aula tem versão completa e curta.
 - Cada aula tem objetivo, como se faz, erros comuns, combinação, revisão de aulas anteriores e três pontos a conseguir. Durante a aula, a voz diz também as indicações.
