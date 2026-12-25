@@ -286,7 +286,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,testSnooze:'',examDate:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.10',AKEY=KEY+'.auto';
+const APPV='1.11',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -312,6 +312,7 @@ function checkImport(o,def){o=convertData(o);if(!Array.isArray(o.sessions)||!Arr
 let BLOCKED=false,LOADMSG='';
 const loadObj=o=>{const c=convertData(o),r=cleanData(c,DEF());S=r.data;return {conv:c!==o,dropped:r.dropped}};
 let RAW=null,LOADFIX='';try{RAW=localStorage.getItem(KEY)}catch(e){}
+const HADDATA=RAW!=null;
 function snaps(){try{const a=JSON.parse(localStorage.getItem(AKEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.date&&typeof x.data==='string'):[]}catch(e){return []}}
 const keepBroken=()=>{try{localStorage.setItem(KEY+'.broken',RAW)}catch(_){}};
 if(RAW){try{const r=loadObj(JSON.parse(RAW));
@@ -325,7 +326,7 @@ if(RAW){try{const r=loadObj(JSON.parse(RAW));
 /* cópia automática: 1 por dia, guarda as 2 mais recentes (estado no início do dia) */
 (function autoSnap(){try{if(!RAW||RAW.length>1500000)return;const a=snaps();if(a[0]&&a[0].date===today())return;localStorage.setItem(AKEY,JSON.stringify([{date:today(),data:RAW},...a].slice(0,2)))}catch(e){}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-if(!BLOCKED&&!S.profile.mig09){const p=S.profile;if(p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!BLOCKED&&!S.profile.mig09){const p=S.profile;if(HADDATA&&p.belt==='laranja'&&(!p.beltDate||p.beltDate==='2026-03-21')&&!S.classes.length&&!p.prevClasses){p.beltDate='2026-03-21';p.prevClasses=17}p.mig09=true;if(HADDATA)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function applyTheme(){document.documentElement.dataset.theme=S.profile.theme||'laranja'}
 applyTheme();
 function save(){if(BLOCKED){toast('Nada foi guardado: atualiza primeiro a app.');return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível guardar neste navegador.')}}
@@ -768,7 +769,7 @@ function vToday(){
  const ws=parse(weekStart(new Date()));const days=['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i));return `<div>${l}<b class="${act.has(d)?'on':''} ${d===ref?'today':''}">${act.has(d)?'✓':parse(d).getDate()}</b></div>`}).join('');
  const bs=beltStatus(p,S.classes);const nb=nextBelt(p.belt);
  const themeCard=`<div class="card"><b>Escolhe o aspeto da app</b><p class="mu sm">Podes mudar quando quiseres em Mais, no cartão Aspeto.</p><div class="row"><button class="grow" data-act="theme" data-v="laranja" style="background:#0a0a0a;border:2px solid #ff7a1a;color:#ff7a1a">Preto e laranja</button><button class="grow" data-act="theme" data-v="dourado" style="background:#0a0a0a;border:2px solid #d9ac3c;color:#d9ac3c">Preto e dourado</button></div></div>`;
- return `<h1>Hoje</h1>${levelStrip()}${moveCard()}${!p.themeSet?themeCard:''}${goalsCard()}${testDueCard(rec)}${act.has(ref)?nextCard(true):''}${alt}
+ return `<h1>Hoje</h1>${levelStrip()}${welcomeCard()}${moveCard()}${!p.themeSet?themeCard:''}${goalsCard()}${testDueCard(rec)}${act.has(ref)?nextCard(true):''}${alt}
  <div class="hero" ${alt?'style="display:none"':''}>${act.has(ref)?'<div class="mu sm">Só se te apetecer treinar mais hoje</div>':`<div class="coach">${esc(coachLine(S))}</div>`}
  <h2 style="margin-top:8px">${rec&&rec.rest?'Dia de descanso · ':''}${isLong?'Treino longo · ':''}${esc(FOCUSNAME[focus])}</h2>
  <div class="fig">${figAnim(works[0]?works[0].img:'guard')}</div>
@@ -909,7 +910,23 @@ function vLog(){
 function standalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
 function installCard(){if(inClaude)return '';if(standalone())return `<div class="card" id="instCard"><h2>App instalada</h2><p class="mu sm">Estás a usar a DOJO Kick a partir do ecrã principal. Depois de aberta uma vez com rede, funciona sem rede (a avaliação postural precisa de rede na primeira vez).</p></div>`;
  return `<div class="card" id="instCard"><h2>Instalar no ecrã principal</h2><p class="mu sm">Fica com ícone próprio, abre em ecrã inteiro e funciona sem rede.</p><ol class="sm" style="padding-left:18px;margin:6px 0"><li><b>Antes de instalar:</b> na cópia de segurança abaixo, toca em “Copiar como texto” e cola o texto numa nota.</li><li>No Chrome, toca no botão de partilhar (quadrado com seta, junto ao endereço). No Safari é o mesmo botão, em baixo.</li><li>Escolhe <b>Adicionar ao ecrã principal</b> e depois <b>Adicionar</b>.</li><li>Abre a app pelo novo ícone, vai a Mais › “Colar cópia” e cola o texto da nota.</li></ol><p class="mu sm">A app instalada tem memória própria, separada do navegador. Por isso é preciso passar os registos com a cópia.</p></div>`}
-function moveCard(){if(inClaude||!standalone()||S.sessions.length||S.classes.length||S.profile.moveDone)return '';
+function isNewUser(){const p=S.profile;return !p.welcomed&&!S.sessions.length&&!S.classes.length&&!p.beltDate&&!p.prevClasses}
+function welcomeCard(){if(!isNewUser())return '';return `<div class="card warn" id="welcome"><h2>Bem-vindo à DOJO Kick</h2><p class="mu sm">Três perguntas para a app calcular o teu caminho até ao próximo cinto. Podes mudar tudo depois no separador Cinto.</p>
+ <label>Cinto atual<select id="w_belt">${BELTS.slice(0,-1).map(b=>`<option value="${b[0]}" ${b[0]==='branco'?'selected':''}>${esc(b[1])} (${esc(b[2])})</option>`).join('')}</select></label>
+ <label>Quando recebeste este cinto? (se és branco, quando começaste)<input id="w_date" type="date" max="${today()}"></label>
+ <label>Quantas aulas fizeste desde então? (aproximado)<input id="w_prev" type="number" inputmode="numeric" min="0" max="500" placeholder="0"></label>
+ <div class="row" style="margin-top:8px"><button class="pri grow" data-act="welcomeSave">Começar</button></div>
+ <p class="mu sm" style="margin-top:8px">Já usavas a app noutro sítio? <button class="ghost sm" data-act="pasteData">Colar cópia</button></p>
+ <p class="mu sm">Os teus registos ficam só neste aparelho. A app não envia nada para ninguém.</p></div>`}
+function pilotStats(){const d0=ymd(new Date(Date.now()-28*864e5)),ss=S.sessions.filter(s=>s.date>=d0),cl=S.classes.filter(c=>c.date>=d0);return {treinos:ss.length,dias:activeDays(ss).size,aulas:cl.length}}
+function feedbackCard(){return `<div class="card" id="fbCard"><h2>Dar a tua opinião</h2><p class="mu sm">A app está em teste. Diz o que te ajudou, o que falta ou o que correu mal. A mensagem abre no WhatsApp (ou noutra app) para a enviares a quem te convidou.</p>
+ <label>A tua opinião<textarea id="fb_tx" rows="3" placeholder="Ex.: gostei do treino de 20 min; o som não tocou no iPhone"></textarea></label>
+ <label><input type="checkbox" id="fb_st" checked> Juntar o resumo de uso das últimas 4 semanas (só números)</label>
+ <button class="pri" data-act="fbSend">Enviar opinião</button></div>`}
+function feedbackText(){const tx=($('fb_tx')&&$('fb_tx').value||'').trim(),st=$('fb_st')&&$('fb_st').checked;let t='DOJO Kick '+APPV+' · opinião\n'+(tx||'(sem texto)');
+ if(st){const s=pilotStats();t+='\n\nÚltimas 4 semanas: '+s.treinos+' treinos em '+s.dias+' dias, '+s.aulas+' aulas registadas. Cinto: '+beltName(S.profile.belt)+'.'+(standalone()?' Instalada no ecrã principal.':'')}
+ return t}
+function moveCard(){if(isNewUser())return '';if(inClaude||!standalone()||S.sessions.length||S.classes.length||S.profile.moveDone)return '';
  return `<div class="card warn" id="moveCard"><h2>Trazer os teus registos</h2><p class="mu sm">A app instalada começa sem dados. Se já usavas a DOJO Kick no navegador, abre-a lá, vai a Mais › “Copiar como texto”, e cola aqui.</p><div class="row"><button class="pri grow" data-act="pasteData">Colar cópia</button><button class="grow" data-act="moveDone">Começar do zero</button></div></div>`}
 function autoCard(){const a=snaps();if(!a.length)return '';return `<div id="autoSnaps"><h3>Cópias automáticas</h3><p class="mu sm">A app guarda sozinha uma cópia por dia neste aparelho (as 2 mais recentes). Servem para recuperar de um erro; não substituem a cópia que guardas fora do telemóvel.</p>${a.map((s,i)=>{let n='';try{const o=JSON.parse(s.data);n=o.sessions.length+' treinos · '+o.classes.length+' aulas'}catch(e){n='cópia danificada'}return `<div class="sk"><span>${fmt(s.date)} <span class="mu sm">${n}</span></span><button class="sm" data-act="autoRestore" data-v="${i}">Repor</button></div>`}).join('')}</div>`}
 function vMore(){
@@ -933,9 +950,10 @@ function vMore(){
  <li><b>Fases até ao exame:</b> variar a carga ajuda a força máxima (<a href="${PM(35044672)}" target="_blank" rel="noopener noreferrer">Moesgaard 2022</a>) e aliviar nas últimas 2 semanas melhora o desempenho (<a href="${PM(17762369)}" target="_blank" rel="noopener noreferrer">Bosquet 2007</a>).</li>
  <li><b>Pontos e missões:</b> a gamificação aumenta a atividade física, mas o efeito a longo prazo é pequeno (<a href="${PM(34982715)}" target="_blank" rel="noopener noreferrer">Mazeas 2022</a>). Metas que se ajustam ao que já fazes funcionaram melhor do que metas fixas (<a href="${PM(24349392)}" target="_blank" rel="noopener noreferrer">Adams 2013</a>). Os valores dos pontos são escolha da app.</li></ul>
  <p class="mu sm">As técnicas de kickboxing seguem o regulamento da FPKMT. A ordem dos treinos de kickboxing é escolha minha, não um estudo.</p></div>
- <div class="card"><h2>Vídeo e foto para rever</h2><p class="mu sm">Grava um exercício para reveres a técnica com a lista de verificação. A app não analisa o vídeo: para feedback de postura envia-o no chat ao Claude ou mostra-o ao teu treinador.</p>
+ <div class="card"><h2>Vídeo e foto para rever</h2><p class="mu sm">Grava um exercício para reveres a técnica com a lista de verificação. A app não analisa o vídeo: para feedback de postura mostra-o ao teu treinador.</p>
  <label>Gravar ou escolher vídeo/foto<input id="vidfile" type="file" accept="video/*,image/*" capture="environment" data-act="videoPick"></label>
  ${S.videos.length?S.videos.map(v=>`<div class="sk"><span>${fmt(v.date)} · ${esc(v.tag||'Sem etiqueta')} <span class="mu sm">${v.checks?Object.values(v.checks).filter(Boolean).length+'/'+CHECKS.length+' ✓':''}</span></span><span><button class="sm" data-act="openVideo" data-v="${v.id}">Abrir</button></span></div>`).join(''):''}</div>
+ ${feedbackCard()}
  ${installCard()}
  ${backupCard('mais')}
  <div class="card"><h2>Fontes e limites</h2><p class="mu sm">Programa e requisitos de cinto: Regulamento FPKMT/CNG de 2024 (resumido). Os treinos e as indicações de técnica são orientações gerais minhas, não um programa certificado. Sem dados clínicos nem de terceiros. Não substitui o treinador.</p><p class="mu sm" id="appVer">DOJO Kick versão ${APPV}</p></div>`}
@@ -1215,6 +1233,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'copyData':{await copyBackup('');break}
  case 'moveDone':{S.profile.moveDone=true;save();render();break}
 case 'autoRestore':{const s=snaps()[+v];if(!s)break;try{await importData(JSON.parse(s.data))}catch(err){info('Falha na reposição','Esta cópia automática está danificada.')}break}
+case 'welcomeSave':{const p=S.profile,b=$('w_belt').value,d=$('w_date').value,n=Math.floor(Number($('w_prev').value||0));
+ if(!BELTS.some(x=>x[0]===b))break;if(d&&d>today()){info('Data no futuro','Indica o dia em que recebeste o cinto.');break}
+ p.belt=b;p.beltDate=d;p.prevClasses=n>=0&&n<=500?n:0;p.welcomed=true;p.moveDone=true;save();render();toast('Pronto! Vê o teu caminho no separador Cinto.');break}
+case 'fbSend':{const t=feedbackText();let ok=false;if(navigator.share&&!inClaude){try{await navigator.share({text:t});ok=true}catch(err){if(err&&err.name==='AbortError')break}}
+ if(!ok){try{await navigator.clipboard.writeText(t);toast('Copiado: cola no WhatsApp')}catch(err){await dlg({title:'Copia a tua opinião',msg:'Seleciona o texto, copia-o e cola-o no WhatsApp.',text:t,readonly:true,ok:'Feito',cancel:false})}}
+ if($('fb_tx'))$('fb_tx').value='';break}
 case 'pasteData':{const tx=await dlg({title:'Colar cópia',msg:'Cola aqui o texto de uma cópia de segurança.',text:'',ph:'{"v":1, ...}',ok:'Importar'});if(!tx)break;try{await importData(JSON.parse(tx))}catch(err){info('Falha na importação','O texto não é uma cópia válida da DOJO Kick.')}break}
  case 'linkAdd':{const tx=await dlg({title:'Guardar ligação',msg:'Cola a ligação de um vídeo do YouTube ou do Instagram (ou outro site).',text:'',ph:'https://youtu.be/...',ok:'Guardar'});if(!tx)break;const u=cleanURL(tx);if(!u){info('Ligação inválida','Cola uma ligação começada por https://');break}
   S.links=S.links||{};(S.links[v]=S.links[v]||[]).push({url:u,label:linkSrc(u)+' · '+new URL(u).pathname.replace(/^\/+/,'').slice(0,40)});save();sheet();toast('Ligação guardada');break}

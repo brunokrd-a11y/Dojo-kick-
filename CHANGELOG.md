@@ -1,4 +1,10 @@
 # Registo de alterações
+## 1.11 — 25/12/2026
+- Pronta para colegas testarem: quem abre a app pela primeira vez já não recebe a data do cinto e as 17 aulas do autor (a conversão da v0.9 passa a aplicar-se só a quem já tinha registos guardados).
+- Boas-vindas no Hoje para quem começa: cinto atual, data do cinto e aulas feitas desde então. Também dá para colar uma cópia.
+- Cartão "Dar a tua opinião" em Mais: abre a mensagem no WhatsApp (ou noutra app), com um resumo de uso das últimas 4 semanas, só números, se a pessoa quiser.
+- O esquema continua a ser o 1.
+
 ## 1.10 — 25/12/2026
 - Cada treino sugerido, o de hoje e o seguinte, vem justificado em três partes: os dados da pessoa, o lugar no plano maior e o que diz a ciência, com fonte e grau de certeza.
 - Cartão "O teu plano maior", com quatro fases até ao exame. A data do próximo exame pode ser marcada no Cinto; sem ela, a app estima. As fases pesam na sugestão do dia quando há objetivos definidos.
