@@ -1,4 +1,16 @@
 # Registo de alterações
+## 1.10 — 25/12/2026
+- Cada treino sugerido, o de hoje e o seguinte, vem justificado em três partes: os dados da pessoa, o lugar no plano maior e o que diz a ciência, com fonte e grau de certeza.
+- Cartão "O teu plano maior", com quatro fases até ao exame. A data do próximo exame pode ser marcada no Cinto; sem ela, a app estima. As fases pesam na sugestão do dia quando há objetivos definidos.
+- Pontos e 12 patamares, calculados a partir de tudo o que já está registado. Há um limite de pontos por dia, para não premiar treino a mais.
+- Três missões por semana, ajustadas aos objetivos e ao que a pessoa costuma fazer.
+- Cartão "Próximos objetivos" no Hoje: cinto, técnica do exame, carga de força e conquista mais próxima.
+- A frase do dia passa a olhar para a semana, a sequência, as pausas e a dor registada.
+- Conquistas: passam de 8 para 29, com progresso. As que já estavam ganhas mantêm-se.
+- Resumo no fim do treino, com pontos, recordes, missões e conquistas novas.
+- Botão "Sem tempo? Faz só 5 minutos".
+- O esquema continua a ser o 1: `game` guarda só as missões de cada semana e as conquistas ganhas. Os pontos nunca são guardados.
+
 ## 1.8 — 24/12/2026
 - Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
 - Cartão "Corridas" no Registo, com quilómetros e pace médio por semana.
