@@ -49,7 +49,7 @@ details>summary{cursor:pointer;font-weight:700;list-style:none;padding:2px 0}det
 #dlg textarea{min-height:140px;font:12px/1.35 ui-monospace,Menlo,monospace}
 .fig svg.anim{max-width:100%}
 .kw .tn b{font-size:15px}
-#app a:not(.btn){color:var(--acc)}
+#app a:not(.btn),.modal .why a{color:var(--acc)}
 button.cat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:13px}button.cat .thumb{width:56px;height:56px}button.cat .mu{font-weight:500;font-size:11px}.kw .thumb{width:52px;height:52px}
 .lk{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #262626}.lk a{flex:1;min-width:0;color:var(--acc);overflow-wrap:anywhere;text-decoration:none;font-weight:600}
 .lk .src{font-size:11px;color:var(--mu);border:1px solid var(--line);border-radius:6px;padding:2px 6px;flex:none}
@@ -342,7 +342,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.14',AKEY=KEY+'.auto';
+const APPV='1.16',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -831,8 +831,8 @@ function backupCard(where){const p=S.profile,stale=!p.lastBackup||(Date.now()-ne
  return `<div class="card ${stale?'warn':''}" id="bk_${where}"><h2>Cópia de segurança</h2><p class="mu sm">Os dados ficam só neste navegador. ${stale?'<b>Faz uma cópia agora.</b> ':''}Última cópia: ${p.lastBackup?fmt(p.lastBackup.slice(0,10)):'nunca'}.${where==='mais'?' Os vídeos carregados do telemóvel não vão na cópia (as ligações de vídeos vão).':''}</p><div class="row"><button class="pri" data-act="export">Exportar JSON</button><button data-act="copyData">Copiar como texto</button>${where==='mais'?'<button data-act="pasteData">Colar cópia</button>':'<button data-act="tab" data-v="mais">Importar…</button>'}</div>${where==='mais'?`<p class="mu sm">${inClaude?'Dentro do Claude aparece uma janela a pedir para guardar o ficheiro. Se não aparecer, usa “Copiar como texto” e guarda o texto numa nota.':'O ficheiro vai para as Transferências. Guarda-o num sítio seguro (iCloud, Google Drive...).'}</p><label>Importar JSON (substitui os dados atuais)<input id="imp" type="file" accept="application/json,.json" data-act="import"></label>${autoCard()}`:''}</div>`}
 function toast(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 14px;border-radius:12px;z-index:50;font-weight:650';document.body.append(e);setTimeout(()=>e.remove(),2600)}
 function render(){
- const t=ui.tab;$('nav').innerHTML=[['hoje','Hoje'],['timer','Treinos'],['videos','Vídeos'],['cinto','Cinto'],['exame','Exame'],['registo','Registo'],['mais','Mais']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('');
- $('app').innerHTML=({hoje:vToday,timer:vTimer,videos:vVideos,cinto:vBelt,exame:vExam,registo:vLog,mais:vMore}[t])();
+ const t=ui.tab;$('nav').innerHTML=[['hoje','Hoje'],['timer','Treinos'],['videos','Vídeos'],['cinto','Cinto'],['exame','Exame'],['registo','Registo'],['mais','Mais']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${t===k||(t==='aulas'&&k==='timer')?'on':''}">${l}</button>`).join('');
+ $('app').innerHTML=({hoje:vToday,timer:vTimer,videos:vVideos,cinto:vBelt,exame:vExam,registo:vLog,mais:vMore,aulas:vLessons}[t])();
 }
 
 /* ====== v1.5: objetivos, disponibilidade e treino do dia ====== */
@@ -964,6 +964,7 @@ function vToday(){
  <button class="pri big wide" data-act="startWorkout">▶ Começar treino</button><button class="wide" data-act="combo" style="margin-top:8px">+ Juntar um 2.º treino</button>${!act.has(ref)&&mins>5&&!(rec&&rec.rest)?'<button class="ghost wide" data-act="quick5" style="margin-top:8px">Sem tempo? Faz só 5 minutos</button>':''}
  ${whyPlan(!ui.focus&&ui.mins==null?planDay(0):null,focus)}</div>
  ${kitCard()}
+ ${lesCard('hoje')}
  ${act.has(ref)?'':nextCard(false)}
  ${weekCard(days,wk)}
  ${planCard()}
@@ -985,7 +986,7 @@ function vToday(){
 function vTimer(){
  const presets=[{n:'Boxe 3×3 min',prep:10,round:180,rest:60,rounds:3,warn:10},{n:'Treino 5×3 min',prep:10,round:180,rest:60,rounds:5,warn:10},{n:'Competição 3×2 min',prep:10,round:120,rest:60,rounds:3,warn:10},{n:'Tabata 8×20s',prep:10,round:20,rest:10,rounds:8,warn:0},...S.presets];
  const c=ui.tcfg||{prep:10,round:180,rest:60,rounds:3,warn:10};
- return `<h1>Treinos</h1>${kwList()}<h2 style="margin-top:22px">Timer de rounds livre</h2><p class="mu">Sino no início, aviso nos últimos segundos e sino/sirene no fim de cada round.</p>
+ return `<h1>Treinos</h1>${lesCard('treinos')}${kwList()}<h2 style="margin-top:22px">Timer de rounds livre</h2><p class="mu">Sino no início, aviso nos últimos segundos e sino/sirene no fim de cada round.</p>
  <div class="card"><div class="chips">${presets.map((p,i)=>`<span class="chip" data-act="preset" data-v="${i}">${esc(p.n)}</span>`).join('')}</div></div>
  <div class="card"><div class="row"><label class="grow">Preparação (s)<input id="t_prep" type="number" inputmode="numeric" min="0" max="120" value="${c.prep}"></label><label class="grow">Round (s)<input id="t_round" type="number" inputmode="numeric" min="10" max="900" value="${c.round}"></label></div>
  <div class="row"><label class="grow">Descanso (s)<input id="t_rest" type="number" inputmode="numeric" min="0" max="600" value="${c.rest}"></label><label class="grow">Rounds<input id="t_rounds" type="number" inputmode="numeric" min="1" max="30" value="${c.rounds}"></label></div>
@@ -1039,6 +1040,176 @@ function vExam(){
  <p class="mu sm">O simulacro mostra cada técnica durante 25 s. No fim fazes a autoavaliação. Toca em ▶ para treinar uma técnica (3 rounds de 40 s).</p></div>
  ${tg==='verde'?`<div class="card"><h2>Blocos do exame (laranja → verde)</h2><ol style="margin:6px 0 0 18px;padding:0">${blocks.map(b=>`<li>${esc(b)}</li>`).join('')}</ol><p class="mu sm">Ordem indicativa. O regulamento que consultei não indica critérios de aprovação, duração, repetições por técnica nem regras do Kick-Light: pergunta ao teu treinador. O simulacro é só autoavaliação.</p></div>`:`<div class="card"><p class="mu sm">O regulamento que consultei só detalha as técnicas acrescentadas em cada nível. A estrutura da prova e os critérios, pergunta ao teu treinador.</p></div>`}
  <div class="card"><h2>Técnicas e blocos</h2><p class="mu sm">Toca no estado para mudar: não treinado → a aprender → seguro → pronto.</p>${sec}</div>`}
+/* ====== v1.16: aulas guiadas. Um programa de 24 aulas para fazer sozinho, com as técnicas do exame de verde.
+   O que está feito calcula-se dos treinos: cada um leva les:{id,ok:[0|1,…]}. Nada mais é guardado. */
+const LSRC={
+ aiba:['Manual de Treinadores da AIBA, 2010','https://www.ncbaboxing.org/_files/ugd/22b546_5f98a3f25cdd4219ba03d3edf57915dd.pdf'],
+ canada:['Boxing Canada, manual de treinador, 2016','https://www.fqbo.qc.ca/modules/publications/Apprentice%20Coach%20Manual-%20June%2020,%202016.pdf'],
+ evolve:['Evolve MMA, aulas de Muay Thai','https://evolve-mma.com/classes/muay-thai/'],
+ easton:['Easton, aulas de kickboxing','https://eastonbjj.com/striking/what-to-expect-at-your-first-kickboxing-class/'],
+ passos:['Evolve MMA, deslocamentos','https://evolve-mma.com/blog/4-muay-thai-footwork-drills-for-beginners/'],
+ combos:['Evolve MMA, combinações base','https://evolve-mma.com/blog/16-basic-muay-thai-combinations-you-should-master-first/'],
+ frontal:['Evolve MMA, push kick','https://evolve-mma.com/blog/the-complete-guide-to-the-muay-thai-push-kick/'],
+ circular:['Evolve MMA, roundhouse','https://evolve-mma.com/blog/muay-thai-101-the-roundhouse-kick/'],
+ low:['Evolve MMA, low-kick','https://evolve-mma.com/blog/how-to-develop-powerful-crushing-low-kicks-in-muay-thai/'],
+ back:['Evolve MMA, back kick','https://evolve-mma.com/blog/how-to-set-up-and-throw-a-spinning-back-kick/'],
+ rotativo:['Evolve MMA, rotativo gancho','https://evolve-mma.com/blog/when-and-how-to-use-the-spinning-hook-kick-for-muay-thai-and-mma/'],
+ joelho:['Evolve MMA, joelhada','https://evolve-mma.com/blog/the-ultimate-guide-to-the-muay-thai-spear-knee/'],
+ cotovelo:['Evolve MMA, cotovelos','https://evolve-mma.com/blog/10-muay-thai-elbow-techniques-to-add-to-your-arsenal/'],
+ lateral:['Black Belt Magazine, side kick','https://www.blackbeltmag.com/post/how-to-throw-a-powerful-side-kick-technique-and-common-mistakes'],
+ cho:['Hee-Il Cho, correção de pontapés','https://www.blackbeltmag.com/post/kick-fix-taekwondo-legend-hee-il-cho-corrects-the-most-common-kicking-problems'],
+ vagner:['Vagner 2023, revisão de 42 artigos',PM(37624121)],dinu:['Dinu 2020',PM(33345181)]};
+const LMOD=[['Guarda e diretos','Primeiro a base: guarda, passos, os dois diretos e a defesa.','O manual da AIBA e o da Boxing Canada começam por aqui: posição, passos e diretos. Os golpes seguintes partem todos desta base.'],
+ ['Primeiros pontapés, gancho e uppercut','Frontal, circular e low-kick, e os golpes de mãos curtos.','O frontal e o circular vêm antes dos rotativos porque só pedem equilíbrio num pé, sem perder o alvo de vista.'],
+ ['Joelhos, cotovelos e lateral','Curta distância e o pontapé que mais depende da anca.','Joelhos e cotovelos usam a mesma rotação da anca e do tronco que já treinaste nos ganchos e no circular.'],
+ ['Rotações e exame','Rotativos, sweeps, séries livres e simulação do exame.','As rotações ficam para o fim: pedem equilíbrio, passos e um lateral já seguros.']];
+/* k: 'm' mãos/cotovelos, 'p' pernas. pts: como se faz. err: erros comuns (ouvem-se nos descansos). c: combinação. ok: o que tens de conseguir */
+const AULAS=[
+ {id:'a01',m:0,k:'m',t:'guard',n:'Guarda e passos',g:'Ter uma guarda que não se desfaz quando te mexes.',
+  pts:['Pés à largura dos ombros, um à frente do outro, joelhos ligeiramente fletidos e peso nos dois pés.','Mão da frente à altura dos olhos, a de trás junto à cara, queixo para baixo.','O pé do lado para onde vais mexe-se primeiro; o outro segue-o e repõe a distância.'],
+  err:['Pés demasiado afastados ou demasiado juntos.','Levantar o queixo.','Cruzar os pés ao andar.'],
+  m3:['Passos à frente e atrás','Empurra com o pé contrário e repõe a guarda em cada passo.'],m4:['Passos para os lados','Para a esquerda começa o pé esquerdo; para a direita, o direito.'],
+  c:['Passo, passo e saída em ângulo','Dois passos à frente e sai para o lado a cerca de 45 graus. Volta a apontar ao alvo.'],ok:['Andar em todas as direções sem cruzar os pés','Manter o queixo baixo e as mãos altas até ao fim','Voltar sempre à mesma distância entre os pés'],s:['aiba','passos']},
+ {id:'a02',m:0,k:'m',t:'jab',n:'Jab',g:'Um jab direto, que sai e volta pelo mesmo caminho.',
+  pts:['Passa um pouco de peso para a perna da frente e roda ligeiramente o tronco.','O braço estica em linha reta e o ombro protege o queixo.','Volta à guarda pelo mesmo caminho.'],err:['Baixar a mão no regresso.','Bater só com o braço, sem rodar o corpo.','Deixar o queixo sem proteção.'],
+  c:['Jab duplo com passo','O primeiro mede a distância; o segundo entra com o passo à frente.'],ok:['A mão volta sempre à cara, sem descer','O jab sai ao mesmo tempo que o passo','A outra mão não se mexe da guarda'],s:['aiba','canada']},
+ {id:'a03',m:0,k:'m',t:'reverse',n:'Reverso (direto de trás)',g:'Bater com o corpo todo, a partir do pé de trás.',
+  pts:['Empurra o chão com o pé de trás e roda a anca e o tronco para a frente.','O peso passa para a perna da frente e o braço estica no fim.','A mão da frente fica na cara; volta pelo mesmo caminho.'],err:['Bater sem rodar o tronco.','Baixar a mão da frente ao bater.','Cair para a frente depois do golpe.'],
+  c:['Jab e reverso','O jab abre caminho; o reverso sai quando a mão do jab começa a voltar.'],ok:['O calcanhar de trás roda em cada golpe','A mão da frente fica na cara','Acabas em equilíbrio, sem dar um passo extra'],s:['aiba','dinu']},
+ {id:'a04',m:0,k:'m',t:'defence',n:'Bloqueios e paradas',g:'Defender sem fechar os olhos nem perder a guarda.',
+  pts:['Bloqueio alto: antebraço junto à cara, cotovelo fechado.','Parada: desvia o golpe com a mão aberta, num gesto curto.','Olha sempre para o alvo e volta logo à guarda.'],err:['Defender cedo demais.','Fazer um gesto demasiado largo.','Tirar os olhos do alvo.'],
+  m3:['Bloqueia a recuar','Um passo atrás em cada defesa; guarda reposta antes da seguinte.'],m4:['Parada e saída para o lado','Desvia o golpe imaginário e sai para o lado.'],
+  c:['Parada e reverso','Desvia com a mão da frente e responde logo com o direto de trás.'],ok:['As defesas são curtas e junto à cara','Voltas à guarda depois de cada uma','Respondes sem parar entre a defesa e o golpe'],s:['aiba']},
+ {id:'a05',m:0,k:'m',t:'dodges',n:'Esquivas e contra-ataque',g:'Sair da linha do golpe com as pernas e responder.',
+  pts:['Dobra os joelhos: quem baixa são as pernas, não as costas.','Desvia só o suficiente para o golpe passar.','Mantém as mãos na cara durante toda a esquiva.'],err:['Dobrar as costas e olhar para o chão.','Desviar demais e perder o equilíbrio.','Baixar as mãos na esquiva.'],
+  m3:['Esquiva com passo','Esquiva e dá um passo à frente ou atrás.'],m4:['Esquiva e saída para o lado','Esquiva, sai para o lado e volta a apontar ao alvo.'],
+  c:['Esquiva, jab e reverso','Esquiva para fora e responde com os dois diretos.'],ok:['Baixas com as pernas e os olhos ficam em frente','As mãos não descem','Respondes logo a seguir à esquiva'],s:['aiba']},
+ {id:'a06',m:0,rev:['guard','jab','reverse','defence','dodges','jab','reverse','defence'],n:'Consolidação: diretos e defesa',img:'reverse',g:'Juntar tudo o que treinaste até aqui, sem ordem fixa.',
+  pts:['Muda de técnica em cada round, como numa aula de revisão.','Mantém o ritmo em que a técnica sai limpa.','Usa passos em todos os rounds.'],err:['Ficar parado no mesmo sítio.','Acelerar e perder a guarda.'],
+  ok:['Fazer os rounds todos sem baixar a guarda','Bater e mexer os pés ao mesmo tempo','Ligar uma defesa a um golpe sem parar'],s:['aiba']},
+ {id:'a07',m:1,k:'p',t:'front',n:'Pontapé frontal',g:'Empurrar com a anca e manter a distância.',
+  pts:['Sobe primeiro o joelho, bem alto.','Estende a anca e bate com a parte da frente da planta do pé.','Recolhe a perna e só depois pousas, em guarda.'],err:['Não subir o joelho antes de esticar.','Empurrar só com a perna, sem a anca.','Deixar cair a perna à frente.'],
+  c:['Jab duplo e frontal','Os jabs ocupam a vista; o frontal empurra a seguir.'],ok:['O joelho sobe sempre antes de esticar','Recolhes a perna antes de a pousar','Ficas em equilíbrio no pé de apoio'],s:['frontal','vagner','combos']},
+ {id:'a08',m:1,k:'p',t:'round',n:'Pontapé circular',g:'Rodar o pé de apoio e a anca, para a perna chegar por último.',
+  pts:['Dá um passo curto para fora, a cerca de 45 graus, para abrir a anca.','Roda na ponta do pé de apoio e atira a anca para a frente.','A canela chega no fim; volta pelo mesmo caminho à guarda.'],err:['Não rodar o pé de apoio.','Ficar virado de lado depois do pontapé.','Baixar as duas mãos.'],
+  c:['Jab e circular de trás','O jab mede a distância; o circular sai logo a seguir.'],ok:['O pé de apoio roda em cada pontapé','Voltas à guarda sem cair','Uma das mãos protege sempre a cara'],s:['circular','vagner','combos']},
+ {id:'a09',m:1,k:'p',t:'low',n:'Low-kick',g:'Bater baixo, de cima para baixo, sem te inclinares.',
+  pts:['Dá um passo para fora da linha do adversário.','Roda a anca e bate com a canela, de cima para baixo, acima do joelho imaginário.','Bate através do alvo e recolhe a perna.'],err:['Bater de baixo para cima.','Ficar à frente do adversário, na linha dele.','Parar a perna no contacto.'],
+  c:['Jab, reverso e low-kick','As mãos sobem a guarda do outro; o low-kick entra por baixo.'],ok:['A anca roda com a perna','O tronco fica direito','Sais da linha antes de bater'],s:['low','combos']},
+ {id:'a10',m:1,k:'m',t:'cross',n:'Gancho (cross)',g:'Um gancho curto, feito com o corpo e não com o braço.',
+  pts:['Cotovelo dobrado, quase à altura do ombro.','Roda o pé, a anca e o tronco ao mesmo tempo.','Volta à guarda pelo caminho mais curto.'],err:['Abrir o braço antes de bater.','Bater só com o ombro.','Baixar a outra mão.'],
+  c:['Jab, reverso, gancho e circular','Quatro golpes ligados. Começa devagar e liga-os aos poucos.'],ok:['O pé roda com o golpe','O cotovelo fica dobrado do início ao fim','A outra mão protege a cara'],s:['aiba','dinu','combos']},
+ {id:'a11',m:1,k:'m',t:'upper',n:'Uppercut',g:'Subir com as pernas, junto ao corpo.',
+  pts:['Dobra um pouco os joelhos e roda ligeiramente o tronco.','Sobe com as pernas; o punho segue, com o cotovelo dobrado.','A outra mão fica firme na cara.'],err:['Baixar muito a mão antes de bater.','Usar só o braço.','Atirar o tronco para trás.'],
+  c:['Jab, reverso, uppercut e low-kick','Mãos em cima e perna em baixo.'],ok:['As pernas começam o movimento','O punho não desce abaixo do peito','Voltas à guarda sem balançar'],s:['aiba','dinu','combos']},
+ {id:'a12',m:1,rev:['front','cross','round','jab','low','upper','defence','round','reverse'],n:'Consolidação: mãos e pernas',img:'round',g:'Trocar entre mãos e pernas sem perder o equilíbrio.',
+  pts:['Alterna mãos e pernas em cada round.','Depois de cada pontapé, repõe a guarda antes do golpe seguinte.','Usa os dois lados.'],err:['Pousar o pé longe demais e perder a guarda.','Esquecer a defesa.'],
+  ok:['Passar das mãos para as pernas sem parar','Voltar à guarda depois de cada pontapé','Fazer as técnicas dos dois lados'],s:['aiba','combos']},
+ {id:'a13',m:2,k:'p',t:'knees',n:'Joelhadas frontal e lateral',g:'Levar a anca para a frente, com o tronco alto.',
+  pts:['Dá um passo curto com o pé da frente, ligeiramente para fora.','Empurra a anca para a frente e o joelho sobe com a ponta do pé esticada.','Inclina-te só um pouco para trás e protege a cara.'],err:['Subir o joelho sem empurrar a anca.','Inclinar demais o tronco para trás.','Esquecer o passo antes da joelhada.'],
+  c:['Jab, reverso e joelhada','Os diretos aproximam-te; a joelhada sai a seguir.'],ok:['A anca avança em cada joelhada','O tronco fica alto','Uma mão protege sempre a cara'],s:['joelho','combos']},
+ {id:'a14',m:2,k:'p',t:'roundKnee',n:'Joelhada circular',g:'A joelhada que entra de lado, pela rotação da anca.',
+  pts:['Abre um pouco o joelho para fora, com a perna dobrada.','Roda a anca e o pé de apoio para o joelho entrar de lado.','Recolhe e volta à guarda.'],err:['Subir a direito, como na joelhada frontal.','Não rodar o pé de apoio.','Baixar as mãos.'],
+  c:['Reverso, gancho e joelhada circular','A rotação do gancho prepara a da joelhada.'],ok:['Nota-se a diferença entre a frontal e a circular','O pé de apoio roda','Voltas à guarda em equilíbrio'],s:['joelho']},
+ {id:'a15',m:2,k:'m',t:'crossElbow',t2:'elbowUp',n:'Cotovelo em gancho e de baixo para cima',g:'Dois cotovelos curtos com rotação do corpo. Sempre no ar.',
+  pts:['Em gancho: antebraço dobrado contra o braço e golpe curto, na horizontal.','De baixo para cima: dobra os joelhos, empurra o chão e roda a anca.','A outra mão fica na cara e o braço volta logo à guarda.'],err:['Fazer um movimento largo com o braço.','Não rodar o tronco.','Baixar a outra mão.'],
+  c:['Jab, reverso e cotovelo','Os diretos levam-te à distância curta; o cotovelo fecha.'],ok:['O movimento é curto e sai da guarda','A anca e o tronco rodam','Distingues bem os dois cotovelos'],s:['cotovelo','combos']},
+ {id:'a16',m:2,k:'m',t:'swingElbow',n:'Cotovelo de cima para baixo em círculo',g:'Entrar por cima da guarda, com controlo.',
+  pts:['Parte da guarda e sobe o cotovelo em arco.','Desce na diagonal, com a anca e os pés a rodar.','Trava com controlo e volta à guarda.'],err:['Levantar o ombro e ficar com a cara aberta.','Descer só com o braço.','Perder o equilíbrio à frente.'],
+  c:['Reverso, joelhada e cotovelo','Direto ao tronco, joelhada e cotovelo de cima para baixo.'],ok:['O arco é controlado do início ao fim','A outra mão protege a cara','Acabas em guarda'],s:['cotovelo','combos']},
+ {id:'a17',m:2,k:'p',t:'side',n:'Pontapé lateral',g:'Joelho ao peito, anca virada e calcanhar em linha reta.',
+  pts:['Roda o pé de apoio até os dedos apontarem para trás e sobe o joelho à frente do peito.','Estica com o calcanhar em linha reta para o alvo.','Recolhe o joelho antes de pousar.'],err:['Não rodar o pé de apoio até ao fim.','Joelho mais baixo do que o pé.','Pousar sem recolher a perna.'],
+  first:'Podes apoiar uma mão na parede.',c:['Jab e lateral','O jab esconde a subida do joelho.'],ok:['O pé de apoio roda antes de esticares','Sai o calcanhar e não a ponta do pé','Recolhes o joelho antes de pousar'],s:['lateral','cho']},
+ {id:'a18',m:2,rev:['knees','crossElbow','side','swingElbow','roundKnee','front','elbowUp','low','upper'],n:'Consolidação: curta distância',img:'knees',g:'Escolher a arma certa para a distância.',
+  pts:['Imagina a distância: pernas de longe, mãos a meio, joelhos e cotovelos de perto.','Usa passos para entrares e saíres.','Mantém os golpes curtos quando estás perto.'],err:['Dar cotovelos de longe.','Ficar perto depois de bater.'],
+  ok:['Usar cada golpe à distância certa','Entrar e sair com passos','Manter a guarda na curta distância'],s:['evolve','cotovelo','joelho']},
+ {id:'a19',m:3,k:'p',t:'back',n:'Back kick',g:'Rodar, olhar e só depois bater em linha reta.',
+  pts:['Pé da frente em linha com o alvo; mãos junto ao corpo.','Roda de costas e olha por cima do ombro antes de esticar.','A perna sai a direito, com o calcanhar, sem fazer círculo.'],err:['Bater sem olhar para o alvo.','Fazer a perna andar em círculo.','Rodar devagar e parar a meio.'],
+  first:'Faz primeiro só a rotação e o olhar, sem o pontapé.',c:['Jab, reverso e back kick','A rotação do reverso ajuda a começar a volta.'],ok:['Vês o alvo antes de bater','A perna sai em linha reta','Acabas em guarda, sem tropeçar'],s:['back']},
+ {id:'a20',m:3,k:'p',t:'hook',n:'Hook kick',g:'Passar o alvo e puxar com o calcanhar.',
+  pts:['Sobe o joelho como no lateral.','Estica um pouco ao lado do alvo.','Dobra a perna e puxa o calcanhar para trás, através do alvo.'],err:['Esticar logo para o alvo.','Puxar só com o pé, sem a anca.','Deixar cair o tronco para trás.'],
+  first:'Podes apoiar uma mão na parede.',c:['Lateral e hook kick','O mesmo joelho em cima: primeiro empurra, depois puxa.'],ok:['O joelho não desce entre esticar e puxar','O calcanhar faz o movimento','Manténs o equilíbrio num pé'],s:['cho']},
+ {id:'a21',m:3,k:'p',t:'roundBack',n:'Rotativo gancho',g:'Uma volta controlada, com o alvo sempre à vista.',
+  pts:['Começa pelos ombros e pela anca; a cabeça chega primeiro ao alvo.','A perna vem depois, em arco, e o calcanhar passa pelo alvo.','Trava a volta e repõe a guarda.'],err:['Rodar às cegas.','Rodar demais e perder o equilíbrio.','Querer força antes de controlo.'],
+  first:'Faz primeiro só a volta, sem levantar a perna.',c:['Jab, circular e rotativo gancho','Se o circular passa, a rotação continua no mesmo sentido.'],ok:['Vês o alvo antes de a perna chegar','Controlas onde a volta acaba','Repões a guarda logo a seguir'],s:['rotativo']},
+ {id:'a22',m:3,k:'p',t:'sweep',n:'Sweep simples e rotativo',g:'Varrer rente ao chão, com a guarda alta.',
+  pts:['Sai da linha com um passo antes de varrer.','A perna varre rente ao chão, com a planta do pé virada para dentro.','No rotativo, dobra bem a perna de apoio antes de rodar.'],err:['Varrer à altura do joelho.','Baixar as mãos.','Baixar com as costas em vez das pernas.'],
+  first:'Se os joelhos se queixarem, faz só o simples.',c:['Jab, reverso e sweep','Os diretos põem o peso do outro na perna da frente.'],ok:['O pé passa rente ao chão','As mãos ficam altas','Levantas-te logo em guarda'],s:[]},
+ {id:'a23',m:3,rev:[['series','Série de braços 1','Quatro golpes de braços à tua escolha. Decide e repete.'],['series','Série de braços 2','Outros quatro golpes, diferentes dos primeiros.'],['round','Série de pernas 1','Três pontapés à tua escolha.'],['side','Série de pernas 2','Outros três, com pelo menos um rotativo.'],['series','Série de braços e pernas 1','Liga mãos e pernas numa só série.'],['series','Série de braços e pernas 2','Outra série, a começar com uma perna.'],['defence','Defesa e resposta','Bloqueio, parada ou esquiva, sempre com resposta.']],n:'Séries livres e defesa',img:'series',g:'Escolher e fixar as tuas séries para o exame.',
+  pts:['O exame pede 2 séries de braços, 2 de pernas e 2 de braços e pernas.','Escolhe golpes que já fazes bem e repete sempre a mesma série.','Anota as séries no fim, na nota do treino.'],err:['Mudar de série a meio do round.','Escolher golpes que ainda não dominas.'],
+  ok:['Tens 6 séries escolhidas','Repetes cada série sem hesitar','Acabas cada série em guarda'],s:[]},
+ {id:'a24',m:3,all:1,n:'Simulação do exame de verde',img:'series',g:'Mostrar as técnicas todas da lista, seguidas e limpas.',
+  pts:['Todas as técnicas da lista de verde, uma por round.','Faz os dois lados em cada round.','No fim, dois rounds livres com as tuas séries.'],err:['Começar depressa demais e acabar sem fôlego.','Esquecer a guarda entre técnicas.'],
+  ok:['Fizeste a lista toda sem parar','Reconheceste todos os nomes sem hesitar','A última técnica saiu tão limpa como a primeira'],s:[]}];
+const lesBy=id=>AULAS.find(l=>l.id===id),lesNo=l=>AULAS.indexOf(l)+1,lesImg=l=>l.img||l.t;
+const lesTech=l=>l.all?examList('verde').filter(x=>x.g!=='o').map(x=>x.id):l.rev?[...new Set(l.rev.map(x=>Array.isArray(x)?x[0]:x))]:[l.t,l.t2].filter(Boolean);
+/* última vez de cada aula: {date, ok, n} */
+function lesLog(){const o={};for(const s of [...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)))if(isObj(s.les)&&lesBy(s.les.id))o[s.les.id]={date:s.date,ok:Array.isArray(s.les.ok)?s.les.ok.filter(Boolean).length:0,n:(o[s.les.id]?o[s.les.id].n:0)+1};return o}
+/* a seguinte por fazer. Se a última correu mal (menos de 2 pontos), repete-se uma vez antes de avançar */
+function lesNext(){const L=lesLog(),ids=Object.keys(L),last=ids.sort((a,b)=>L[a].date.localeCompare(L[b].date)||a.localeCompare(b)).pop();
+ if(last&&L[last].ok<2&&L[last].n<2)return {l:lesBy(last),rep:1};const l=AULAS.find(x=>!L[x.id]);if(l)return {l,rep:0};
+ return {l:[...AULAS].sort((a,b)=>L[a.id].ok-L[b.id].ok||L[a.id].date.localeCompare(L[b.id].date))[0],rep:2}}
+/* revisão: primeiro o que ficou por conseguir; senão, a aula anterior e a de há três aulas */
+function lesReview(l){const i=AULAS.indexOf(l),L=lesLog(),prev=AULAS.slice(0,i).filter(x=>x.t),weak=prev.filter(x=>L[x.id]&&L[x.id].ok<2),r=[];
+ for(const x of [...weak,prev[prev.length-1],prev[prev.length-3],prev[0]])if(x&&!r.includes(x))r.push(x);return r.slice(0,2)}
+function buildLesson(id,short){const l=lesBy(id);if(!l)return null;const st=[{kind:'prep',secs:10,label:'Prepara-te',cue:'Espaço livre à tua volta. Golpes no ar, sem esticar a articulação até ao limite.',img:'guard'}];let k=0;
+ const W=(secs,label,cue,img)=>st.push({kind:'work',secs,label,cue,img,round:++k}),R=(secs,cue)=>st.push({kind:'rest',secs,label:'Descanso',cue:cue||'Respira fundo e solta os ombros.',img:'calm'}),er=i=>'Erro comum: '+l.err[i%l.err.length].replace(/^./,c=>c.toLowerCase());
+ const wm=short?[40,40,40]:[60,60,60,60];wm.forEach((s,i)=>{const x=short?[WARM[0],WARM[2],WARM[3]][i]:WARM[i];st.push({kind:'warm',secs:s,label:x[0],cue:x[1],img:imgFor(x[0],'warm')})});
+ const nm=x=>x==='guard'?'Guarda e passos':x==='dodges'?'Esquivas':x==='defence'?'Bloqueios e paradas':(AULAS.find(a=>a.t===x)||{}).n||skillName(x);
+ if(l.all||l.rev){const rs=l.all?examList('verde').filter(x=>x.g!=='o').map(x=>[x.id,x.name,'Os dois lados, limpo e com guarda.']):l.rev.map(x=>{if(Array.isArray(x))return x;const a=AULAS.find(y=>y.t===x);return [x,a?a.n:skillName(x),a?a.pts[1]:'Os dois lados.']});
+  const w=l.all?(short?25:40):short?35:75,r=l.all?(short?5:15):short?10:20;rs.forEach((x,i)=>{W(w,x[1],x[2],x[0]);R(i===rs.length-1?(short?15:40):r,i%2?undefined:er(i/2))});
+  const f=short?1:l.all?2:3;for(let i=0;i<f;i++){W(short?60:90,'Combate imaginário',i?'Junta defesa e contra-ataque, sempre a mexer os pés.':'Usa o que treinaste hoje. Imagina o adversário à tua frente.','spar');if(i<f-1)R(30)}}
+ else{const N=l.n.replace(/ \(.*/,''),both=l.t2?' e '+nm(l.t2):'',p=l.k==='p',t2=l.t2||l.t;
+  W(short?45:75,(l.t2?'Cotovelo em gancho':N)+': parado e devagar',(l.first?l.first+' ':'')+l.pts[0]+' '+l.pts[1],l.t);R(short?10:20,l.pts[2]);
+  W(short?45:75,(l.t2?'Cotovelo de baixo para cima':N)+(l.t2?': parado e devagar':': guarda trocada'),l.t2?l.pts[1]+' Troca de lado a meio.':'Troca o pé da frente. Mais devagar, com a mesma forma.',t2);R(short?15:30,er(0));
+  const m3=l.m3||[N+(p?': com passo de entrada':': com passos à frente e atrás'),p?'Um passo para entrar, o golpe e guarda outra vez.':'O golpe sai com o passo. Repõe a guarda em cada um.'],m4=l.m4||[N+(p?': com saída para o lado':': com passos para o lado'),p?'Pousa o pé e sai logo para o lado.':'Um passo para o lado e golpe. Alterna os dois lados.'];
+  W(short?45:90,m3[0],m3[1],l.t);R(short?15:30,er(1));
+  if(!short){W(90,m4[0],m4[1],t2);R(30,er(2))}
+  W(short?60:90,l.c[0]+(short?'':': devagar'),l.c[1],'series');R(short?15:30,short?undefined:'Agora a mesma combinação, com mais ritmo e a mesma forma.');
+  if(!short){W(90,l.c[0]+': com ritmo',l.c[1],'series');R(40)}
+  const rv=lesReview(l);(short?rv.slice(0,1):rv).forEach(x=>{W(short?45:60,'Revisão: '+x.n,x.pts[1]+' Alterna com '+(l.t2?'os cotovelos de hoje':'a técnica de hoje')+'.',x.t);R(short?15:25)});
+  W(short?60:120,'Combate imaginário','Usa '+(l.t2?'os cotovelos de hoje':'a técnica de hoje')+' pelo menos uma vez em cada entrada. Mexe sempre os pés.','spar');if(!short){R(45);W(120,'Combate imaginário com defesa','Bloqueia, desvia ou esquiva antes de responderes.','spar')}}
+ const n=k;st.forEach(s=>{if(s.kind==='work')s.rounds=n});
+ const legs=l.k!=='m'&&l.id!=='a06',str=legs?['hipFlexor','hamstring']:['chest','thorRot'];
+ st.push({kind:'cool',secs:short?30:60,label:COOL[0][0],cue:'Pensa no que saiu melhor e no que queres corrigir.',img:'calm'});
+ (short?str.slice(0,1):str).forEach(x=>st.push({kind:'cool',secs:60,label:EX[x].n,cue:'30 segundos de cada lado. '+EX[x].c[0],img:x,ex:x}));return st}
+const lesMins=(id,short)=>Math.round(sumSecs(buildLesson(id,short))/60);
+function lesStart(id,short){const l=lesBy(id),st=buildLesson(id,short);if(!l)return;ui.sheet=null;sheet();runSteps(st,{title:`Aula ${lesNo(l)}: ${l.n}`,warn:10,level:curLevel(),cat:'kick',les:id,onDone:()=>{}})}
+/* porquê esta aula e porquê agora */
+function lesWhy(l,rep){const L=lesLog(),i=AULAS.indexOf(l),M=LMOD[l.m],W=[],tg=examTarget(),ls=examList(tg).map(x=>x.id),te=lesTech(l).filter(x=>ls.includes(x)&&x!=='defence'&&x!=='series'),F=planPhase(S);
+ if(rep===1)W.push(`Na última vez conseguiste ${L[l.id].ok} de 3 pontos. Vale a pena repetir antes de avançar.`);else if(rep===2)W.push('Já fizeste o programa todo. Esta é a aula que mais precisa de revisão.');
+ else W.push(l.rev||l.all?(l.all?'É a última aula: junta tudo o que treinaste.':'Fecha o módulo: mistura as técnicas em vez de treinar só uma.'):i?`Vem depois de “${AULAS[i-1].n}”. ${M[2]}`:M[2]);
+ if(te.length)W.push((te.length===1?'Esta técnica está':'Estas técnicas estão')+` na lista do teu exame para o cinto ${beltName(tg).toLowerCase()}${te.length===1?`, e está marcada como “${SN[statusOf(te[0])].toLowerCase()}”`:''}.`);
+ if(F)W.push(`Estás na fase de ${F.name.toLowerCase()}. ${PAPEL.kick[F.k]}`);return W}
+function lesToday(){const r=needRest();if(r)return {no:1,t:r+' Guarda a aula para quando estiveres recuperado.'};
+ if(S.sessions.some(s=>s.les&&s.date===today()))return {no:1,t:'Já fizeste uma aula hoje. Deixa pelo menos um dia antes da próxima.'};
+ const c=focusCat(curFocus());return {t:c==='kick'?'O teu plano de hoje é kickboxing: esta aula pode ser o treino do dia.':`O teu plano de hoje é ${({forca:'força',mob:'mobilidade',cond:'condição física'})[c]}. Se também queres técnica, faz a versão curta antes.`}}
+const lesBtns=(l,no)=>`<div class="row" style="margin-top:10px"><button class="${no?'':'pri '}grow" data-act="lesGo" data-v="${l.id}">▶ Completa<br><span class="sm">${lesMins(l.id)} min</span></button><button class="grow" data-act="lesGo" data-v="${l.id}" data-s="1">▶ Curta<br><span class="sm">${lesMins(l.id,1)} min</span></button></div>`;
+function lesCard(where){const {l,rep}=lesNext(),d=Object.keys(lesLog()).length,T=lesToday();if(where==='hoje'&&isNewUser())return '';
+ return `<div class="card" id="les_${where}"><div class="mu sm">Aulas guiadas · ${d} de ${AULAS.length} feitas</div><div class="row" style="flex-wrap:nowrap;margin-top:6px"><i class="thumb">${figSVG(lesImg(l),true)}</i><h2 class="grow" style="margin:0;min-width:0">Aula ${lesNo(l)}: ${esc(l.n)}</h2></div>${barH(d/AULAS.length)}<p class="sm">${esc(l.g)}</p><p class="mu sm">${esc(T.t)}</p>${T.no?'':lesBtns(l)}<div class="row" style="margin-top:8px"><button class="ghost grow" data-act="lesOpen" data-v="${l.id}">Ver a aula</button>${where==='prog'?'':'<button class="ghost grow" data-act="tab" data-v="aulas">Programa</button>'}</div></div>`}
+const lnk=(k,n)=>`<a href="${LSRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(n||LSRC[k][0])}</a>`,srcLinks=a=>a.map(k=>lnk(k)).join(', ');
+function lesSheet(sh){const l=lesBy(sh.id),st=buildLesson(l.id),L=lesLog()[l.id],T=lesToday(),nx=lesNext(),sum=k=>Math.round(st.filter(s=>k.includes(s.kind)).reduce((a,s)=>a+s.secs,0)/60),wk=st.filter(s=>s.kind==='work');
+ return `<div class="modal"><div><div class="mu sm">Módulo ${l.m+1}: ${esc(LMOD[l.m][0])}</div><h2>Aula ${lesNo(l)}: ${esc(l.n)}</h2><p>${esc(l.g)}</p>${L?`<p class="mu sm">Feita ${L.n===1?'1 vez':L.n+' vezes'}, a última a ${fmt(L.date)}: ${L.ok} de 3 pontos conseguidos.</p>`:''}
+ <div class="fig" style="max-width:260px;margin:10px auto">${figAnim(lesImg(l))}</div>
+ <h3>${l.t?'Como se faz':'Como funciona'}</h3><ol class="sm" style="padding-left:20px;margin:6px 0">${l.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <h3>Erros comuns</h3><ul class="sm" style="padding-left:20px;margin:6px 0">${l.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <h3>No fim tens de conseguir</h3><ul class="sm" style="padding-left:20px;margin:6px 0">${l.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <p class="mu sm">${esc(T.t)}</p>${lesBtns(l,T.no)}
+ <details style="margin-top:14px"><summary>Ver a aula completa</summary><p class="mu sm">${sum(['warm'])} min de aquecimento, ${wk.length} rounds e ${sum(['cool'])} min de calma. Não precisas de material nem de parceiro.</p>${st.filter(s=>s.kind!=='prep'&&s.kind!=='rest').map(s=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(s.ex||s.img)}" data-l="${esc(s.label)}"><i class="thumb" style="width:46px;height:46px">${figSVG(s.img,true)}</i><span class="k-${s.kind}">${esc(s.label)}</span></span><span class="mu">${mmss(s.secs)}</span></div>`).join('')}</details>
+ <div class="why sm"><b>Porquê esta aula</b><ul>${lesWhy(l,nx.l===l?nx.rep:0).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>Fontes da técnica</h4><p>${l.s.length?`Regulamento da FPKMT (lista de técnicas) e ${srcLinks(l.s)}. O texto é da app.`:'Regulamento da FPKMT (lista de técnicas). As indicações são da app: não encontrei uma fonte boa para as confirmar, por isso mostra-as ao teu treinador.'}</p></div>
+ <button class="ghost wide" data-act="closeSheet" style="margin-top:12px">Fechar</button></div></div>`}
+function vLessons(){const L=lesLog(),nx=lesNext().l;
+ return `<button class="ghost sm" data-act="tab" data-v="timer">‹ Treinos</button><h1>Aulas guiadas</h1><p class="mu">24 aulas para fazer sozinho, por ordem, com as técnicas do exame de verde. Com 2 por semana são 12 semanas.</p>${lesCard('prog')}
+ ${LMOD.map((M,i)=>`<div class="card"><h2>${i+1}. ${esc(M[0])}</h2><p class="mu sm">${esc(M[1])}</p>${AULAS.filter(l=>l.m===i).map(l=>{const x=L[l.id];return `<div class="sk"><span class="tn" data-act="lesOpen" data-v="${l.id}"><i class="thumb">${figSVG(lesImg(l),true)}</i><span><b>${lesNo(l)}. ${esc(l.n)}</b><br><span class="mu sm">${x?(x.ok<2?`${x.ok} de 3 pontos · a rever`:`✓ ${x.ok} de 3 pontos`):l===nx?'A seguir':lesMins(l.id)+' min'}</span></span></span><span class="mu" aria-hidden="true">›</span></div>`}).join('')}</div>`).join('')}
+ <div class="card" id="lesBase"><h2>Em que se baseiam as aulas</h2><ul class="sm" style="padding-left:18px;margin:6px 0">
+ <li><b>Partes da aula:</b> aquecimento geral, aquecimento com golpes leves, técnica, combinações e calma. É parecida com a do ${srcLinks(['aiba'])} e com a das aulas da academia ${lnk('evolve','Evolve MMA')}.</li>
+ <li><b>Parado, depois com passos, depois combinado:</b> é a ordem que o ${srcLinks(['aiba'])} indica para os golpes de mãos. Usá-la também nos pontapés é escolha da app.</li>
+ <li><b>Uma técnica por aula, num ciclo de 12 semanas:</b> a academia ${lnk('easton','Easton')} trabalha assim, com um tema por semana. Os temas e a ordem deste programa são da app.</li>
+ <li><b>Revisão em todas as aulas:</b> misturar técnicas ajuda a retê-las em laboratório, mas em contexto desportivo o efeito foi quase nulo (<a href="${PM(38987617)}" target="_blank" rel="noopener noreferrer">Czyż 2024</a>). Espaçar a prática ajuda no geral, e pouco em gestos complexos (<a href="https://doi.org/10.1037/0021-9010.84.5.795" target="_blank" rel="noopener noreferrer">Donovan 1999</a>). <span class="mu">Evidência limitada.</span></li>
+ <li><b>Aquecer:</b> melhorou o desempenho em 79% das medidas estudadas (<a href="${PM(19996770)}" target="_blank" rel="noopener noreferrer">Fradkin 2010</a>).</li>
+ <li><b>Calma curta:</b> ajuda pouco na recuperação (<a href="${PM(29663142)}" target="_blank" rel="noopener noreferrer">Van Hooren 2018</a>), por isso ocupa no máximo 3 minutos.</li>
+ <li><b>Pontapés:</b> o movimento começa junto ao tronco e acaba no pé (<a href="${PM(37624121)}" target="_blank" rel="noopener noreferrer">Vagner 2023</a>). Por isso as indicações começam no pé de apoio e na anca.</li></ul>
+ <p class="mu sm">Os textos são da app e ainda não foram validados por um treinador. Estas aulas complementam as da tua escola e não contam como aula para o cinto. Defesa em pares, saco e combate treinam-se na escola.</p></div>`}
 /* ====== v1.8: corridas. Uma corrida é um treino normal com run:{km,secs}; o pace é sempre calculado, nunca guardado ====== */
 const isRun=s=>isObj(s.run)&&Number.isFinite(s.run.km)&&s.run.km>0&&Number.isFinite(s.run.secs)&&s.run.secs>0;
 const fmtKm=x=>String(Math.round(x*100)/100).replace('.',',');
@@ -1178,7 +1349,7 @@ function vMore(){
  <li><b>Condição física:</b> os intervalos intensos melhoram um pouco mais o VO₂máx do que o esforço contínuo (<a href="${PM(26243014)}" target="_blank" rel="noopener noreferrer">Milanović 2015</a>).</li>
  <li><b>Fases até ao exame:</b> variar a carga ajuda a força máxima (<a href="${PM(35044672)}" target="_blank" rel="noopener noreferrer">Moesgaard 2022</a>) e aliviar nas últimas 2 semanas melhora o desempenho (<a href="${PM(17762369)}" target="_blank" rel="noopener noreferrer">Bosquet 2007</a>).</li>
  <li><b>Pontos e missões:</b> a gamificação aumenta a atividade física, mas o efeito a longo prazo é pequeno (<a href="${PM(34982715)}" target="_blank" rel="noopener noreferrer">Mazeas 2022</a>). Metas que se ajustam ao que já fazes funcionaram melhor do que metas fixas (<a href="${PM(24349392)}" target="_blank" rel="noopener noreferrer">Adams 2013</a>). Os valores dos pontos são escolha da app.</li></ul>
- <p class="mu sm">As técnicas de kickboxing seguem o regulamento da FPKMT. A ordem dos treinos de kickboxing é escolha minha, não um estudo.</p></div>
+ <p class="mu sm">As técnicas de kickboxing seguem o regulamento da FPKMT. A ordem dos treinos de kickboxing é escolha minha, não um estudo. As fontes das aulas guiadas estão no fim do programa, em Treinos.</p></div>
  <div class="card"><h2>Vídeo e foto para rever</h2><p class="mu sm">Grava um exercício para reveres a técnica com a lista de verificação. A app não analisa o vídeo: para feedback de postura mostra-o ao teu treinador.</p>
  <label>Gravar ou escolher vídeo/foto<input id="vidfile" type="file" accept="video/*,image/*" capture="environment" data-act="videoPick"></label>
  ${S.videos.length?S.videos.map(v=>`<div class="sk"><span>${fmt(v.date)} · ${esc(v.tag||'Sem etiqueta')} <span class="mu sm">${v.checks?Object.values(v.checks).filter(Boolean).length+'/'+CHECKS.length+' ✓':''}</span></span><span><button class="sm" data-act="openVideo" data-v="${v.id}">Abrir</button></span></div>`).join(''):''}</div>
@@ -1226,9 +1397,10 @@ async function lockScreen(){try{if(navigator.wakeLock)wake=await navigator.wakeL
 function releaseScreen(){try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&R.running)lockScreen()});
 function runSteps(steps,meta){ac();runKey=null;R={steps,idx:0,running:true,meta,warn:meta.warn??10,done:false,beeped:-1,warned:false,paused:false,stepEnd:0};beginStep(Date.now(),true);lockScreen();clearInterval(tickH);tickH=setInterval(tick,200);drawRun()}
+const sayL=(s,t)=>say(R.meta.les&&s.cue?t+'. '+s.cue:t);
 function beginStep(now,first){const s=R.steps[R.idx],prev=R.steps[R.idx-1];if(first)R.stepEnd=now+s.secs*1000;else R.stepEnd+=s.secs*1000;R.warned=false;R.beeped=-1;
  EV.push({step:R.idx,kind:s.kind,label:s.label});
- if(s.kind==='work'){startSound();say(s.set?(s.label+'. Série '+s.set):s.round?('Round '+s.round+'. '+s.label):s.label)}else if(s.kind==='rest'){endSound();say('Descanso')}else if(s.kind==='warm'||s.kind==='cool'){if(prev&&prev.kind==='work')endSound();say(s.label)}}
+ if(s.kind==='work'){startSound();sayL(s,s.set?(s.label+'. Série '+s.set):s.round?('Round '+s.round+'. '+s.label):s.label)}else if(s.kind==='rest'){endSound();sayL(s,'Descanso')}else if(s.kind==='warm'||s.kind==='cool'){if(prev&&prev.kind==='work')endSound();sayL(s,s.label)}}
 function tick(){if(!R||!R.running||R.paused)return;const now=Date.now();
  while(now>=R.stepEnd){if(R.idx>=R.steps.length-1){finishRun();return}R.idx++;beginStep(now,false)}
  const s=R.steps[R.idx],rem=(R.stepEnd-now)/1000;
@@ -1353,12 +1525,13 @@ function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${
  return `<div class="modal"><div><h2>Treino concluído 💪</h2><p class="mu">${esc(sh.title)}${/ min$/.test(sh.title||'')?'':' · '+sh.minutes+' min'}. Responde em 1 minuto: isto ajusta os próximos treinos.</p>
  <h3>Quanto te custou? (1 a 10)</h3>${chips('rpe',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]))}<p class="mu sm" id="rpelab">${sh.rpe?esc(RPEL[sh.rpe]):'1 = muito leve · 5 = difícil · 10 = máximo'}</p>
  <h3>No fim, conseguias falar?</h3>${chips('talk',[['frases','Frases inteiras'],['palavras','Só palavras'],['nao','Nem isso']])}
+ ${sh.les&&lesBy(sh.les)?`<h3>O que conseguiste nesta aula?</h3>${lesBy(sh.les).ok.map((x,i)=>`<p class="sm" style="margin:10px 0 4px">${esc(x)}</p>${chips('les_'+i,[[1,'Consegui'],[0,'Ainda não']])}`).join('')}<p class="mu sm">Se ficarem 2 ou mais por conseguir, a app propõe repetir a aula.</p>`:''}
  ${kick?`<h3>Como sentiste a técnica?</h3>${chips('tech',[[1,'Má'],[2,'Fraca'],[3,'Razoável'],[4,'Boa'],[5,'Muito boa']])}`:''}
  <h3>Dor ou desconforto?</h3>${chips('pain',[['nenhuma','Nenhuma'],['ligeira','Ligeira'],['forte','Forte']])}
  ${strength?`<h3>Última série de cada exercício</h3><p class="mu sm">Peso, repetições (ou segundos) e quantas te sobravam. Serve para ajustar a carga da próxima vez.</p>${exs.map(id=>{const sg=exSuggest(id),lk=(S.loads&&S.loads[id])?S.loads[id].kg:'';return `<div class="exck" style="border-top:1px solid #333;padding-top:8px;margin-top:8px"><b class="sm">${esc(EX[id].n)}</b> <span class="mu sm">${esc(EX[id].rx)}</span><div class="row" style="flex-wrap:nowrap"><label class="grow" style="margin:4px 0">kg<input id="ck_kg_${id}" inputmode="decimal" value="${sg&&sg.kg?fmtKg(sg.kg):lk!==''?fmtKg(lk):''}" placeholder="0"></label><label class="grow" style="margin:4px 0">${exUnit(id)==='s'?'segundos':'repetições'}<input id="ck_r_${id}" inputmode="numeric"></label></div><span class="mu sm">Sobravam:</span>${chips('rir_'+id,[[0,'0'],[1,'1'],[2,'2'],[3,'3+']])}</div>`}).join('')}`:''}
  ${kick?`<details class="sm" style="margin-top:10px"><summary>Pulsação (opcional)</summary><p class="mu sm">Conta 15 s no pulso ou no pescoço e multiplica por 4.</p><div class="row" style="flex-wrap:nowrap"><label class="grow">No fim (bpm)<input id="hr_end" inputmode="numeric"></label><label class="grow">1 min depois<input id="hr_rec" inputmode="numeric"></label></div></details>`:''}
  <label>Nota (opcional)<input id="fnote" placeholder="Ex.: low-kick mais estável"></label><button class="pri wide" data-act="fbSave">Guardar treino</button></div></div>`}
-function afterWorkout(meta,steps){const secs=sumSecs(steps);const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,exs}}
+function afterWorkout(meta,steps){const secs=sumSecs(steps);const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,les:meta.les,exs}}
 function addSession(o){S.sessions.push({id:uid(),date:today(),minutes:o.minutes,title:o.title,feedback:o.feedback||'',note:o.note||'',...(o.extra||{})});const p=S.profile;
  if(o.extra&&o.extra.pain==='forte'){p.level=Math.max(1,p.level-1);p.easy=0;p.hard=0}else if(o.feedback==='facil'){p.easy++;p.hard=0;if(p.easy>=3){p.level=Math.min(5,p.level+1);p.easy=0}}else if(o.feedback==='dificil'){p.hard++;p.easy=0;if(p.hard>=2){p.level=Math.max(1,p.level-1);p.hard=0}}else{p.easy=0;p.hard=0}save()}
 function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
@@ -1370,6 +1543,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='posture')m.innerHTML=postureSheet(sh);
  if(sh.type==='kit')m.innerHTML=kitSheet(sh);
  if(sh.type==='combo')m.innerHTML=comboSheet(sh);
+ if(sh.type==='les')m.innerHTML=lesSheet(sh);
  if(sh.type==='goals')m.innerHTML=goalsSheet(sh);
  if(sh.type==='manual')m.innerHTML=manSheet(sh);
  if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><div class="row"><input id="cdate" type="date" value="${today()}" style="width:auto"><button class="pri" data-act="classAdd">Adicionar</button></div><p class="mu sm">Só contam 12 aulas por mês no cálculo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
@@ -1430,9 +1604,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'runFinish':{const m=R.meta,steps=R.steps;stopRun();if(m.timerOnly){render();if(m.selfcheck){ui.sheet={type:'selfcheck',tg:m.selfcheck};sheet()}}else{afterWorkout(m,steps);sheet()}break}
  case 'ck':{const k=t.dataset.k;ui.sheet[k]=k==='rpe'||k==='tech'||k.startsWith('rir_')?+v:v;t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(k==='rpe'){const l=$('rpelab');if(l)l.textContent=RPEL[+v]}break}
  case 'fbSave':{const sh=ui.sheet;if(!sh.rpe){info('Falta o esforço','Escolhe de 1 a 10 quanto te custou o treino. É o dado mais importante para ajustar os próximos.');break}
+  if(sh.les&&lesBy(sh.les)&&lesBy(sh.les).ok.some((_,i)=>sh['les_'+i]===undefined)){info('Falta um ponto da aula','Diz, em cada ponto, se conseguiste ou ainda não. É o que decide se avanças para a aula seguinte.');break}
   const shot=gameShot(),ex={};for(const id of sh.exs||[]){const kg=num($('ck_kg_'+id).value),r=num($('ck_r_'+id).value);if(r==null||r<0)continue;const o={date:today(),kg:kg&&kg>0?kg:0,reps:Math.round(r),rir:sh['rir_'+id]??null};ex[id]={kg:o.kg,reps:o.reps,rir:o.rir};S.exlog=S.exlog||{};(S.exlog[id]=S.exlog[id]||[]).push(o);if(S.exlog[id].length>40)S.exlog[id].shift();if(o.kg>0){S.loads=S.loads||{};S.loads[id]={kg:o.kg,date:today()}}}
   const he=$('hr_end')?num($('hr_end').value):null,hr=$('hr_rec')?num($('hr_rec').value):null;
   const extra={rpe:sh.rpe,load:sh.rpe*sh.minutes,cat:sh.cat};if(sh.talk)extra.talk=sh.talk;if(sh.tech)extra.tech=sh.tech;if(sh.pain)extra.pain=sh.pain;if(Object.keys(ex).length)extra.ex=ex;if(he&&he>=30&&he<=230)extra.hr={end:Math.round(he),rec:hr&&hr>=30&&hr<=230?Math.round(hr):null};
+  if(sh.les&&lesBy(sh.les))extra.les={id:sh.les,ok:lesBy(sh.les).ok.map((_,i)=>sh['les_'+i]==='1'?1:0)};
   const lv0=S.profile.level;const note=($('fnote').value||'').slice(0,200);
   if(sh.combo){const [x,y]=sh.combo.map(q=>{const e={...extra,load:sh.rpe*q.minutes,cat:q.cat};if(q.cat!=='forca')delete e.ex;if(q.cat==='mob'||q.cat==='forca')delete e.tech;return {minutes:q.minutes,title:q.title,note,extra:e}});
    /* o nível só conta uma vez; o 2.º entra no registo sem voltar a mexer nele */
@@ -1461,7 +1637,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'savePreset':{const c=readTimer();S.presets.push({...c,n:c.rounds+'×'+mmss(c.round)+' / '+c.rest+'s'});save();ui.tcfg=c;render();toast('Predefinição guardada');break}
  case 'testSound':{unlockAudio();const ok=await endSnd();say('Teste de som');if(ok)toast('A tocar. Se não ouvires, sobe o volume e desliga o modo silêncio.');else info('O som não tocou','Sobe o volume do iPhone e desliga o modo silêncio (interruptor ou botão de ação). Depois toca outra vez em Testar som.');break}
  case 'skill':{S.skills[v]=((S.skills[v]||0)+1)%4;save();const y=window.scrollY;render();window.scrollTo(0,y);if(ui.sheet&&(ui.sheet.type==='selfcheck'||ui.sheet.type==='tech')){const sc=document.querySelector('#modal .modal>div');const sy=sc?sc.scrollTop:0;sheet();const n2=document.querySelector('#modal .modal>div');if(n2)n2.scrollTop=sy}break}
- case 'tech':ui.sheet={type:'tech',id:v,label:t.dataset.l||'',back:ui.sheet&&ui.sheet.type==='kw'?ui.sheet:null};sheet();break;
+ case 'tech':ui.sheet={type:'tech',id:v,label:t.dataset.l||'',back:ui.sheet&&['kw','les'].includes(ui.sheet.type)?ui.sheet:null};sheet();break;
+ case 'lesOpen':ui.sheet={type:'les',id:v};sheet();break;
+ case 'lesGo':lesStart(v,!!t.dataset.s);break;
  case 'kwOpen':ui.sheet={type:'kw',id:v};sheet();break;
  case 'cat':ui.cat=v;if(ui.tab!=='timer'){ui.tab='timer'}render();window.scrollTo(0,0);break;
  case 'kwStart':kwStart(v);break;

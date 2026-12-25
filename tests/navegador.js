@@ -149,6 +149,36 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   await tipo('ginasio'); await p.fill('#mdate', '2030-01-01'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /data/); await p.click('[data-dlg=ok]'); await p.click('[data-act=manAct][data-v=corrida]'); assert.match(await p.textContent('.modal'), /Registar corrida/); await fecha(); assert.equal((await est14()).s.length, e.s.length); passo('outros tipos, com nome e categoria, e recusa dados em falta');
   if (process.env.ECRAS) { await p.click('[data-act=manual]'); await p.screenshot({ path: process.env.ECRAS + '/tipos.png' }); await fecha(); await p.locator('[data-act=manual]').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.ECRAS + '/hoje.png' }); await p.evaluate(() => { ui.tab = 'registo'; render(); scrollTo(0, 0); }); await p.screenshot({ path: process.env.ECRAS + '/registo.png' }); }
 
+  // v1.16: aulas guiadas
+  p = await abrir({ [KEY]: JSON.stringify(bons(2)) });
+  const au = await p.evaluate(() => {
+    const mas = [], cob = new Set(), dur = [];
+    for (const l of AULAS) {
+      lesTech(l).forEach((x) => cob.add(x)); if (l.ok.length !== 3 || l.pts.length !== 3 || l.err.length < 2 || !LMOD[l.m] || l.s.some((k) => !LSRC[k])) mas.push(l.id + ' dados');
+      for (const c of [0, 1]) { const st = buildLesson(l.id, c), wk = st.filter((s) => s.kind === 'work'); dur.push([l.id, c, lesMins(l.id, c)]);
+        for (const s of st) { if (!(s.secs > 0) || !s.label || !s.cue || !(s.img in IMG) || /undefined|null/.test(s.label + s.cue)) mas.push(l.id + ' ' + s.label); if (s.ex && !canDo(s.ex, [])) mas.push(l.id + ' pede material'); }
+        if (wk.some((s, i) => s.round !== i + 1 || s.rounds !== wk.length) || st.some((s, i) => i && s.kind === 'rest' && st[i - 1].kind === 'rest')) mas.push(l.id + ' rounds'); }
+    }
+    return { mas, dur, falta: examList('verde').filter((x) => x.g !== 'o' && !cob.has(x.id)).map((x) => x.id), novas: AULAS.filter((l) => l.t).flatMap(lesTech), ids: new Set(AULAS.map((l) => l.id)).size, links: Object.values(LSRC).every((x) => x[1].startsWith('https://')) };
+  });
+  assert.deepEqual(au.mas, []); assert.deepEqual(au.falta, []); assert.equal(au.ids, 24); assert.equal(new Set(au.novas).size, au.novas.length); assert.ok(au.links);
+  assert.ok(au.dur.every(([, c, m]) => c ? m >= 8 && m <= 15 : m >= 17 && m <= 30), JSON.stringify(au.dur)); passo('24 aulas guiadas com passos válidos, sem material, que cobrem as técnicas todas do exame de verde');
+  const fazAula = async (oks) => { await p.evaluate(() => { ui.tab = 'aulas'; render(); }); await p.click('#les_prog [data-act=lesGo][data-s="1"]'); await p.evaluate(() => finishRun()); await p.click('[data-act=runFinish]'); await p.click('[data-act=ck][data-k=rpe][data-v="5"]');
+    for (let i = 0; i < oks.length; i++) await p.click(`[data-act=ck][data-k=les_${i}][data-v="${oks[i]}"]`); await p.click('[data-act=fbSave]'); };
+  const ontem = () => p.evaluate(() => { S.sessions.forEach((s) => { if (s.les) s.date = addDays(s.date, -2); }); save(); render(); }), prox = () => p.evaluate(() => { const n = lesNext(); return [n.l.id, n.rep]; });
+  assert.match(await p.textContent('#les_hoje'), /Aula 1: Guarda e passos/); await p.click('#les_hoje [data-act=lesOpen]'); assert.match(await p.textContent('.modal'), /Porquê esta aula/); assert.equal(await p.locator('.modal .why a').count() > 0, true);
+  if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/aula1.png' });
+  await p.locator('.modal details summary').click(); await p.locator('.modal .step .tn').first().click(); await p.click('#modal [data-act=sheetClose]'); assert.match(await p.textContent('.modal'), /Erros comuns/); await p.click('#modal [data-act=closeSheet]'); passo('a aula abre com o porquê e as fontes, e volta-se a ela depois de ver um exercício');
+  await fazAula([1, 0]); assert.match(await dlg(p), /Falta um ponto/); await p.click('[data-dlg=ok]'); await p.click('[data-act=ck][data-k=les_2][data-v="0"]'); await p.click('[data-act=fbSave]'); await fechar();
+  let au1 = (await sess()).at(-1); assert.deepEqual([au1.les, au1.cat, au1.title], [{ id: 'a01', ok: [1, 0, 0] }, 'kick', 'Aula 1: Guarda e passos']); assert.deepEqual(await prox(), ['a01', 1]); assert.equal((await est14()).c.length, 1);
+  assert.match(await p.textContent('#les_hoje'), /Já fizeste uma aula hoje/); assert.equal(await p.locator('#les_hoje [data-act=lesGo]').count(), 0); passo('guarda o que se conseguiu, propõe repetir, não conta para o cinto e deixa um dia de intervalo');
+  await ontem(); await fazAula([1, 1, 0]); await fechar(); assert.deepEqual(await prox(), ['a02', 0]); await ontem(); await fazAula([0, 0, 0]); await fechar(); await ontem(); await fazAula([0, 1, 0]); await fechar(); assert.deepEqual(await prox(), ['a03', 0]);
+  assert.equal(await p.evaluate(() => lesReview(lesBy('a07'))[0].id), 'a02'); await p.evaluate(() => { S.sessions.pop(); S.sessions.pop(); gameSync(S, true); }); assert.deepEqual(await prox(), ['a02', 0]); passo('repete só uma vez, a revisão começa pelo que falhou e apagar o treino desfaz a aula');
+  await p.evaluate(() => { S.sessions.at(-1).date = today(); S.sessions.at(-1).pain = 'forte'; delete S.sessions.at(-1).les; ui.tab = 'hoje'; render(); }); assert.match(await p.textContent('#les_hoje'), /dor forte/); assert.equal(await p.locator('#les_hoje [data-act=lesGo]').count(), 0); passo('com dor forte não propõe aula');
+  await p.evaluate(() => { for (const l of AULAS) S.sessions.push({ id: 'z' + l.id, date: '2026-12-10', minutes: 20, title: l.n, les: { id: l.id, ok: [1, 1, l.id === 'a09' ? 0 : 1] } }); S.sessions.push({ id: 'zz', date: '2026-12-11', minutes: 9, les: { id: 'nada' } }); }); assert.equal((await prox())[1], 2);
+  for (const t of ['hoje', 'timer', 'aulas']) { await p.evaluate((t) => { ui.sheet = null; sheet(); ui.tab = t; render(); }, t); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t); assert.ok(!/undefined|NaN/.test(await p.textContent('#app'))); }
+  for (const l of await p.evaluate(() => AULAS.map((l) => l.id))) { await p.evaluate((v) => { ui.sheet = { type: 'les', id: v }; sheet(); }, l); assert.ok(await p.evaluate(() => { const m = document.querySelector('.modal>div'); return m.scrollWidth <= m.clientWidth && !/undefined|NaN/.test(m.textContent); }), l); } passo('programa concluído, registo desconhecido e todas as fichas sem falhas');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();

@@ -1,4 +1,12 @@
 # Registo de alterações
+## 1.16 — 26/12/2026
+- Aulas guiadas: um programa de 24 aulas para fazer sozinho, sem material, em 4 módulos. Cobre as 17 técnicas de braços e pernas da lista do exame de verde. Cada aula tem versão completa e curta.
+- Cada aula tem objetivo, como se faz, erros comuns, combinação, revisão de aulas anteriores e três pontos a conseguir. Durante a aula, a voz diz também as indicações.
+- No fim, a pessoa diz o que conseguiu. Com menos de 2 pontos, a app propõe repetir a aula uma vez antes de avançar, e a revisão das aulas seguintes começa pelo que ficou por conseguir.
+- Cartão da próxima aula no Hoje e em Treinos, com a ligação ao plano do dia. Depois de dor forte ou de um treino muito duro, não a propõe.
+- Fontes em cada aula e no fim do programa. Não contam como aula na escola.
+- O esquema continua a ser o 1: o treino ganha `les: {id, ok}`.
+
 ## 1.14 — 26/12/2026
 - Registar treino feito fora da app: escolhe-se o tipo (aula na escola, saco, sparring, técnica, ginásio, corrida, bicicleta, natação, caminhada, jogo, ioga ou outro), a data, os minutos, o esforço, a dor e uma nota. Dá para editar e apagar.
 - Uma aula na escola registada aqui conta como treino e como aula para o cinto, uma só vez. Se a aula desse dia já estava marcada no Cinto, o treino liga-se a ela. Uma segunda aula no mesmo dia pede confirmação.
