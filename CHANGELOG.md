@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.14 — 26/12/2026
+- Registar treino feito fora da app: escolhe-se o tipo (aula na escola, saco, sparring, técnica, ginásio, corrida, bicicleta, natação, caminhada, jogo, ioga ou outro), a data, os minutos, o esforço, a dor e uma nota. Dá para editar e apagar.
+- Uma aula na escola registada aqui conta como treino e como aula para o cinto, uma só vez. Se a aula desse dia já estava marcada no Cinto, o treino liga-se a ela. Uma segunda aula no mesmo dia pede confirmação.
+- Cada tipo conta para a categoria certa nas sugestões, missões e conquistas. Tal como as corridas, não mexe no nível dos treinos da app.
+- O botão também está no separador Registo.
+- O esquema continua a ser o 1: o treino ganha `act` (tipo) e, nas aulas, `classId`.
+
 ## 1.13 — 26/12/2026
 - Escolher o material para hoje, para amanhã ou para todos os dias: barra de elevações, halteres, barra com pesos, corda, ou só peso do corpo. O treino do dia mantém o objetivo e troca os exercícios por outros do mesmo tipo de movimento.
 - Treinos propostos para o material que há, pela ordem dos objetivos. No separador Treinos, o filtro por material mostra à parte os que pedem mais.

@@ -126,6 +126,29 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   });
   assert.deepEqual(figs.mas, []); passo('as ' + figs.n + ' ilustrações existem e desenham-se em toda a animação');
 
+  // v1.14: treinos feitos fora da app
+  p = await abrir({ [KEY]: JSON.stringify(bons(2)) });
+  const est14 = () => p.evaluate(() => ({ s: S.sessions, c: S.classes, feitas: beltStatus(S.profile, S.classes).done, nivel: S.profile.level })), fecha = () => p.evaluate(() => { ui.sheet = null; sheet(); });
+  const tipo = async (k) => { await p.click('[data-act=manual]'); await p.click(`[data-act=manAct][data-v=${k}]`); };
+  const n0 = await est14(), hoje = await p.evaluate(() => today());
+  await tipo('aula'); assert.equal(await p.inputValue('#mm'), '60'); await p.fill('#mm', '75'); await p.fill('#mnote', '<img src=x>'); await p.click('[data-act=ck][data-k=rpe][data-v="7"]');
+  if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/aula.png' });
+  await p.click('[data-act=manualSave]'); await fecha();
+  let e = await est14(), u = e.s.at(-1); assert.equal(e.feitas, n0.feitas + 1); assert.equal(e.nivel, n0.nivel); assert.deepEqual([u.act, u.cat, u.minutes, u.load, u.classId, u.date], ['aula', 'kick', 75, 525, e.c.at(-1).id, hoje]); passo('uma aula na escola conta como treino e uma vez para o cinto');
+  await p.evaluate(() => { ui.tab = 'cinto'; render(); }); await p.click('[data-act=addClass]'); assert.match(await dlg(p), /Já tens uma aula/); await p.click('[data-dlg=no]'); assert.equal((await est14()).c.length, e.c.length);
+  await p.evaluate(() => { ui.tab = 'registo'; render(); }); assert.equal(await p.locator('img[src=x]').count(), 0);
+  await tipo('aula'); assert.equal(await p.inputValue('#mm'), '75'); await p.fill('#mdate', '2026-12-02'); await p.click('[data-act=manualSave]'); await fecha();
+  e = await est14(); assert.equal(e.feitas, n0.feitas + 1); assert.equal(e.s.at(-1).classId, 'c'); passo('a aula já marcada no Cinto não conta duas vezes');
+  const idA = e.s.at(-1).id; await p.click(`[data-act=manEdit][data-v="${idA}"]`); await p.fill('#mdate', '2026-12-03'); await p.click('[data-act=manualSave]'); e = await est14(); assert.equal(e.c.find((c) => c.id === 'c').date, '2026-12-03'); assert.equal(e.c.length, 2);
+  await p.click(`[data-act=manEdit][data-v="${idA}"]`); await p.click('[data-act=manAct][data-v=saco]'); assert.equal(await p.inputValue('#mdate'), '2026-12-03'); await p.click('[data-act=manualSave]'); e = await est14(); assert.equal(e.c.length, 1); assert.equal(e.s.find((s) => s.id === idA).classId, undefined); passo('editar a data ou o tipo acerta as aulas do cinto');
+  await p.click(`[data-act=delSession][data-v="${u.id}"]`); assert.match(await dlg(p), /deixa de contar/); await p.click('[data-dlg=ok]'); e = await est14(); assert.equal(e.c.length, 0); assert.equal(e.s.length, 3); passo('apagar o treino retira a aula');
+  await tipo('aula'); await p.click('[data-act=manualSave]'); await fecha(); await p.evaluate(() => { ui.tab = 'cinto'; render(); }); await p.click('[data-act=classes]'); await p.click('[data-act=classDel]'); assert.match(await dlg(p), /60 min|75 min/); await p.click('[data-dlg=ok]'); e = await est14(); assert.equal(e.c.length, 0); assert.equal(e.s.length, 3); passo('apagar a aula retira o treino ligado'); await fecha();
+  await p.evaluate(() => { ui.tab = 'hoje'; render(); }); await tipo('outro'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /Falta o nome/); await p.click('[data-dlg=ok]');
+  await p.fill('#mt', 'Escalada'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /Falta escolher/); await p.click('[data-dlg=ok]'); await p.click('[data-act=ck][data-k=cat][data-v=forca]'); assert.ok(await p.evaluate(() => document.querySelector('.modal>div').scrollWidth <= innerWidth));
+  await p.click('[data-act=manualSave]'); await fecha(); e = await est14(); assert.deepEqual([e.s.at(-1).title, e.s.at(-1).cat], ['Escalada', 'forca']);
+  await tipo('ginasio'); await p.fill('#mdate', '2030-01-01'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /data/); await p.click('[data-dlg=ok]'); await p.click('[data-act=manAct][data-v=corrida]'); assert.match(await p.textContent('.modal'), /Registar corrida/); await fecha(); assert.equal((await est14()).s.length, e.s.length); passo('outros tipos, com nome e categoria, e recusa dados em falta');
+  if (process.env.ECRAS) { await p.click('[data-act=manual]'); await p.screenshot({ path: process.env.ECRAS + '/tipos.png' }); await fecha(); await p.locator('[data-act=manual]').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.ECRAS + '/hoje.png' }); await p.evaluate(() => { ui.tab = 'registo'; render(); scrollTo(0, 0); }); await p.screenshot({ path: process.env.ECRAS + '/registo.png' }); }
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
