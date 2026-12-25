@@ -39,7 +39,7 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   p = await abrir({ [KEY]: novo }); assert.match(await dlg(p), /mais recente/); await p.click('[data-dlg=ok]'); await p.evaluate(() => { S.sessions.push({ id: 'x', date: today(), minutes: 9 }); save(); }); assert.equal(await ler(p), novo); passo('registos de uma versão mais recente nunca são gravados por cima');
 
   p = await abrir({ [KEY]: JSON.stringify(bons(1)) }); const val = (i) => p.inputValue('#' + i), fechar = async () => { const b = p.locator('.win [data-act=sheetClose]'); if (await b.count()) await b.click(); }, sess = async () => JSON.parse(await ler(p)).sessions, nivel = await p.evaluate(() => S.profile.level + '/' + S.profile.easy);
-  await p.click('[data-act=runNew]'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /dois destes três/); await p.click('[data-dlg=ok]');
+  await p.evaluate(() => { ui.tab = 'registo'; render(); }); await p.click('[data-act=runNew]'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /dois destes três/); await p.click('[data-dlg=ok]');
   await p.fill('#ru_km', '5,2'); await p.fill('#ru_m', '28'); await p.fill('#ru_s', '30'); assert.equal(await val('ru_pm') + ':' + await val('ru_ps'), '5:29');
   if (process.argv[3]) await p.screenshot({ path: process.argv[3] });
   await p.fill('#ru_note', '<img src=x>'); await p.click('[data-act=ck][data-k=rpe][data-v="3"]'); await p.click('[data-act=runSave]');
@@ -129,13 +129,13 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   // v1.14: treinos feitos fora da app
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) });
   const est14 = () => p.evaluate(() => ({ s: S.sessions, c: S.classes, feitas: beltStatus(S.profile, S.classes).done, nivel: S.profile.level })), fecha = () => p.evaluate(() => { ui.sheet = null; sheet(); });
-  const tipo = async (k) => { await p.click('[data-act=manual]'); await p.click(`[data-act=manAct][data-v=${k}]`); };
+  const tipo = async (k) => { await p.evaluate(() => { ui.tab = 'registo'; render(); }); await p.click('[data-act=manual]'); await p.click(`[data-act=manAct][data-v=${k}]`); };
   const n0 = await est14(), hoje = await p.evaluate(() => today());
   await tipo('aula'); assert.equal(await p.inputValue('#mm'), '60'); await p.fill('#mm', '75'); await p.fill('#mnote', '<img src=x>'); await p.click('[data-act=ck][data-k=rpe][data-v="7"]');
   if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/aula.png' });
   await p.click('[data-act=manualSave]'); await fecha();
   let e = await est14(), u = e.s.at(-1); assert.equal(e.feitas, n0.feitas + 1); assert.equal(e.nivel, n0.nivel); assert.deepEqual([u.act, u.cat, u.minutes, u.load, u.classId, u.date], ['aula', 'kick', 75, 525, e.c.at(-1).id, hoje]); passo('uma aula na escola conta como treino e uma vez para o cinto');
-  await p.evaluate(() => { ui.tab = 'cinto'; render(); }); await p.click('[data-act=addClass]'); assert.match(await dlg(p), /Já tens uma aula/); await p.click('[data-dlg=no]'); assert.equal((await est14()).c.length, e.c.length);
+  await tipo('aula'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /Já tens uma aula/); await p.click('[data-dlg=no]'); await fecha(); assert.equal((await est14()).c.length, e.c.length);
   await p.evaluate(() => { ui.tab = 'registo'; render(); }); assert.equal(await p.locator('img[src=x]').count(), 0);
   await tipo('aula'); assert.equal(await p.inputValue('#mm'), '75'); await p.fill('#mdate', '2026-12-02'); await p.click('[data-act=manualSave]'); await fecha();
   e = await est14(); assert.equal(e.feitas, n0.feitas + 1); assert.equal(e.s.at(-1).classId, 'c'); passo('a aula já marcada no Cinto não conta duas vezes');
@@ -147,7 +147,13 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   await p.fill('#mt', 'Escalada'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /Falta escolher/); await p.click('[data-dlg=ok]'); await p.click('[data-act=ck][data-k=cat][data-v=forca]'); assert.ok(await p.evaluate(() => document.querySelector('.modal>div').scrollWidth <= innerWidth));
   await p.click('[data-act=manualSave]'); await fecha(); e = await est14(); assert.deepEqual([e.s.at(-1).title, e.s.at(-1).cat], ['Escalada', 'forca']);
   await tipo('ginasio'); await p.fill('#mdate', '2030-01-01'); await p.click('[data-act=manualSave]'); assert.match(await dlg(p), /data/); await p.click('[data-dlg=ok]'); await p.click('[data-act=manAct][data-v=corrida]'); assert.match(await p.textContent('.modal'), /Registar corrida/); await fecha(); assert.equal((await est14()).s.length, e.s.length); passo('outros tipos, com nome e categoria, e recusa dados em falta');
-  if (process.env.ECRAS) { await p.click('[data-act=manual]'); await p.screenshot({ path: process.env.ECRAS + '/tipos.png' }); await fecha(); await p.locator('[data-act=manual]').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.ECRAS + '/hoje.png' }); await p.evaluate(() => { ui.tab = 'registo'; render(); scrollTo(0, 0); }); await p.screenshot({ path: process.env.ECRAS + '/registo.png' }); }
+  // v1.15: acrescentar só no Registo
+  await p.evaluate(() => { S.classVids = [{ id: 'v1', url: 'https://youtu.be/a', title: '<b>Pernas</b>', cat: 'flex', mins: 25, note: '', date: today(), done: 0 }]; save(); });
+  const soRegisto = await p.evaluate(() => [...document.querySelectorAll('nav button')].map((b) => b.dataset.v).filter((t) => { ui.tab = t; render(); return document.querySelector('#app [data-act=manual],#app [data-act=runNew],#app [data-act=addClass],#app [data-act=cvDone]'); }));
+  assert.deepEqual(soRegisto, ['registo']); await p.evaluate(() => { ui.tab = 'cinto'; render(); }); await p.click('[data-act=classes]'); assert.equal(await p.locator('#cdate').count(), 0); await fecha();
+  await tipo('video'); assert.equal(await p.inputValue('#mm'), '25'); await p.click('[data-act=manualSave]'); await fecha(); e = await est14(); assert.deepEqual([e.s.at(-1).title, e.s.at(-1).cat, e.s.at(-1).vidId], ['Aula: <b>Pernas</b>', 'mob', 'v1']); assert.equal(await p.evaluate(() => S.classVids[0].done), 1);
+  await p.evaluate(() => { S.classVids = []; render(); }); await p.click(`[data-act=manEdit][data-v="${e.s.at(-1).id}"]`); await p.fill('#mm', '40'); await p.click('[data-act=manualSave]'); e = await est14(); assert.deepEqual([e.s.at(-1).minutes, e.s.at(-1).title], [40, 'Aula: <b>Pernas</b>']); passo('só o Registo permite acrescentar treinos, incluindo aulas em vídeo');
+  if (process.env.ECRAS) { await p.click('[data-act=manual]'); await p.screenshot({ path: process.env.ECRAS + '/tipos.png' }); await fecha(); await p.evaluate(() => { ui.tab = 'registo'; render(); scrollTo(0, 0); }); await p.screenshot({ path: process.env.ECRAS + '/registo.png' }); }
 
   // v1.16: aulas guiadas
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) });

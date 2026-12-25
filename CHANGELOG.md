@@ -7,6 +7,11 @@
 - Fontes em cada aula e no fim do programa. Não contam como aula na escola.
 - O esquema continua a ser o 1: o treino ganha `les: {id, ok}`.
 
+## 1.15 — 26/12/2026
+- Acrescentar treinos à mão passa a ser só no separador Registo. Saem os botões do Hoje (treino e corrida), do Cinto (aula na escola) e dos Vídeos (✓).
+- No Cinto continua a dar para ver e apagar aulas. As aulas guardadas nos Vídeos registam-se em Registo, no tipo novo "Aula em vídeo", e contam para a sua categoria.
+- Os treinos feitos com a app continuam a ser guardados no fim. O esquema continua a ser o 1: o treino de uma aula em vídeo ganha `vidId`.
+
 ## 1.14 — 26/12/2026
 - Registar treino feito fora da app: escolhe-se o tipo (aula na escola, saco, sparring, técnica, ginásio, corrida, bicicleta, natação, caminhada, jogo, ioga ou outro), a data, os minutos, o esforço, a dor e uma nota. Dá para editar e apagar.
 - Uma aula na escola registada aqui conta como treino e como aula para o cinto, uma só vez. Se a aula desse dia já estava marcada no Cinto, o treino liga-se a ela. Uma segunda aula no mesmo dia pede confirmação.
