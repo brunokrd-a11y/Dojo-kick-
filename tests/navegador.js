@@ -94,6 +94,31 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   await p.uncheck('#fb_st'); assert.doesNotMatch(await p.evaluate(() => feedbackText()), /semanas/); passo('opinião: texto com versão e, se a pessoa quiser, resumo de uso só com números');
   p = await abrir({ [KEY]: JSON.stringify({ v: 1, profile: { belt: 'laranja' }, sessions: [], classes: [] }) }); pf = await perfil(); assert.deepEqual([pf.beltDate, pf.prevClasses, pf.mig09], ['2026-03-21', 17, true]); assert.equal(await p.locator('#welcome').count(), 0); passo('registos antigos do autor sem a conversão da v0.9 continuam a recebê-la');
 
+  p = await abrir({ [KEY]: JSON.stringify(bons(3)) });
+  const kit = await p.evaluate(() => {
+    const mas = [], kits = []; for (let i = 0; i < 16; i++) kits.push(KITALL.filter((_, j) => i >> j & 1));
+    const pede = (st, k, q) => { for (const s of st) { if (!(s.secs > 0) || !s.label) mas.push(q + ' passo'); for (const id of [s.ex, s.img]) if (id && !canDo(id, k)) mas.push(q + ' ' + k + ' pede ' + id); } };
+    for (const k of kits) {
+      for (const f in FOCUSNAME) for (const m of [5, 15, 20, 45]) { const st = buildWorkout(m, f, 2, () => 0, k); pede(st, k, f + m); if (Math.abs(sumSecs(st) - m * 60) > 60) mas.push(f + m + ' dura ' + sumSecs(st)); }
+      for (const v of ['A', 'B']) for (const d of [new Date(2026, 11, 1), new Date(2026, 11, 15)]) { const e = strengthPlan(v, d, k); if (new Set(e).size !== 6 || e.some((x) => !EX[x] || !IMG[x])) mas.push(v + k + ': ' + e); }
+      for (const w of KW.filter((w) => kwFits(w, k))) pede(buildKick(w.id, k), k, w.id);
+      const pr = propFor(k).list; if (!pr.length || pr.some(([w]) => !kwFits(w, k))) mas.push('propostas ' + k);
+    }
+    const fs = Object.keys(FOCUSNAME); for (const a of fs) for (const b of fs) if (a !== b) { const c = buildCombo([a, b], [15, 15], 2, KITALL), t = sumSecs(c.steps) / 60; if (Math.abs(t - 30) > 2.5 || Math.abs(c.mins[0] + c.mins[1] - t) > 1) mas.push(a + '+' + b + ' ' + t); }
+    return { mas, cheio: ['A', 'B'].flatMap((v) => [1, 15].map((d) => strengthPlan(v, new Date(2026, 11, d)).join())) };
+  });
+  assert.deepEqual(kit.mas, []); assert.deepEqual(kit.cheio.sort(), ['deadlift,floorPress,row,lunge,reverseFly,hangKnee', 'gobletSquat,pullup,pushup,rdl,ohp,plank', 'gobletSquat,pushup,pullup,donkey,ohp,plank', 'lunge,row,floorPress,bridge,reverseFly,hangKnee'].sort()); passo('nenhum treino pede material que falta, em todas as combinações; com tudo, o plano de força é o de sempre');
+  await p.evaluate(() => { ui.focus = 'forcaA'; ui.mins = 20; render(); }); await p.locator('.hero [data-act=kitOpen]').click(); await p.click('#modal [data-act=kitTog][data-v=body]'); await p.click('#modal [data-act=kitSave]');
+  assert.match(await p.textContent('.hero'), /só peso do corpo/); assert.doesNotMatch(await p.textContent('.hero'), /halter(?!.*tiveres)|com barra/i); assert.equal(await p.locator('#kitProp .kw').count(), 3);
+  let g = JSON.parse(await ler(p)).profile; assert.deepEqual([g.kit, Object.values(g.kitDay)], [null, [[]]]); assert.deepEqual(await p.evaluate(() => kitOn(addDays(today(), 1)).length), 4); passo('material só para hoje: adapta o treino, propõe outros e não muda amanhã');
+  if (process.argv[6]) await p.screenshot({ path: process.argv[6], fullPage: true });
+  await p.click('#kitProp [data-act=tab]'); assert.match(await p.textContent('#ckit'), /Propostos para ti/); await p.click('#ckit [data-v=halt]'); await p.click('[data-act=cat][data-v=forca]'); assert.match(await p.textContent('#app'), /Só halteres: corpo inteiro/); assert.match(await p.textContent('#app details'), /Falta: /); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); passo('o filtro de Treinos mostra os do material e à parte os que pedem mais');
+  await p.evaluate(() => { ui.tab = 'hoje'; ui.focus = 'maos'; S.profile.level = 2; S.profile.easy = 0; render(); }); await p.click('[data-act=combo]');
+  assert.notEqual(await p.inputValue('[data-act=coF][data-v="0"]'), await p.inputValue('[data-act=coF][data-v="1"]')); await p.selectOption('[data-act=coF][data-v="1"]', 'forcaB'); await p.selectOption('[data-act=coF][data-v="0"]', 'maos'); await p.selectOption('[data-act=coM][data-v="0"]', '15'); await p.selectOption('[data-act=coM][data-v="1"]', '15');
+  if (process.argv[7]) await p.screenshot({ path: process.argv[7] });
+  await p.click('[data-act=coGo]'); await p.evaluate(() => finishRun()); await p.click('[data-act=runFinish]'); await p.click('[data-act=ck][data-k=rpe][data-v="3"]'); await p.locator('[id^=ck_r_]').first().fill('12'); await p.click('[data-act=fbSave]');
+  const dois = (await sess()).slice(-2); assert.deepEqual(dois.map((s) => [s.cat, s.title, !!s.ex, s.load === 3 * s.minutes]), [['kick', 'Mãos · 15 min', false, true], ['forca', 'Força B (corpo inteiro) · 15 min', true, true]]); assert.equal(await p.evaluate(() => S.profile.easy), 1); await fechar(); passo('dois treinos seguidos: ficam registados os dois e o nível conta uma vez');
+
   const figs = await p.evaluate(() => {
     const usadas = new Set([...Object.keys(IMG), ...Object.values(DRILLIMG), ...KW.map((w) => w.img), ...CATS.map((c) => c[2])]), mas = [];
     for (const k of usadas) { if (!(k in IMG)) { mas.push('falta ' + k); continue; } let h = figSVG(k, true) + figSVG(k, false); if (IMG[k]) for (let t = 0; t < 2600; t += 100) h += animFrame(k, t); if (/NaN|undefined|Infinity/.test(h)) mas.push(k); }

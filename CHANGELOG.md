@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.13 — 26/12/2026
+- Escolher o material para hoje, para amanhã ou para todos os dias: barra de elevações, halteres, barra com pesos, corda, ou só peso do corpo. O treino do dia mantém o objetivo e troca os exercícios por outros do mesmo tipo de movimento.
+- Treinos propostos para o material que há, pela ordem dos objetivos. No separador Treinos, o filtro por material mostra à parte os que pedem mais.
+- 10 treinos novos (peso do corpo, só halteres, só barra de elevações, só barra com pesos) e 10 exercícios novos com ilustração.
+- Juntar 2 treinos diferentes numa só sessão, com um alongamento no fim. Ficam registados como dois treinos, e o nível só conta uma vez.
+- O esquema continua a ser o 1: `profile.kit` (null = tudo) e `profile.kitDay` (por data). Sem escolher nada, os treinos são os mesmos da 1.12.
+
 ## 1.12 — 25/12/2026
 - Ilustrações novas em todos os exercícios: um lutador desenhado e animado, com luvas, pesos, rasto e impacto dos golpes. A faixa da cintura tem a cor do cinto atual.
 - O reverso (direto de trás) e o cross (gancho) passam a ter figuras diferentes.
