@@ -1,4 +1,9 @@
 # Registo de alterações
+## 1.9 — 25/12/2026
+- Ilustrações novas em todos os exercícios: um lutador desenhado e animado, com luvas, pesos, rasto e impacto dos golpes. A faixa da cintura tem a cor do cinto atual.
+- O reverso (direto de trás) e o cross (gancho) passam a ter figuras diferentes.
+- Tudo é desenhado pela app, sem ficheiros externos, e funciona sem rede. Os dados não mudam: o esquema continua a ser o 1.
+
 ## 1.8 — 24/12/2026
 - Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
 - Cartão "Corridas" no Registo, com quilómetros e pace médio por semana.
