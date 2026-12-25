@@ -342,7 +342,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.14',AKEY=KEY+'.auto';
+const APPV='1.15',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -797,14 +797,14 @@ function linksHTML(id,title){const L=(S.links&&S.links[id])||[];
 /* ====== Vídeos: aulas guardadas para complementar os treinos ====== */
 const VCATS=[['kick','Kickboxing'],['forca','Força'],['mob','Mobilidade'],['flex','Flexibilidade'],['cond','Condição física'],['outro','Outro']];
 function vVideos(){const L=S.classVids||[],f=ui.vcat||'todos',shown=f==='todos'?L:L.filter(v=>v.cat===f);
- const card=v=>`<div class="lk" style="align-items:flex-start"><span class="src">${esc(linkSrc(v.url))}</span><span style="flex:1;min-width:0"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.title||v.url)}</a><br><span class="mu sm">${esc((VCATS.find(c=>c[0]===v.cat)||['','Outro'])[1])}${v.mins?' · '+v.mins+' min':''}${v.done?' · feita '+v.done+'×':''}${v.note?' · '+esc(v.note):''}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="pri sm" data-act="cvDone" data-v="${v.id}" aria-label="Fiz esta aula">✓</button><button class="sm" data-act="cvEdit" data-v="${v.id}" aria-label="Editar">✎</button><button class="sm" data-act="cvDel" data-v="${v.id}" aria-label="Apagar">✕</button></span></div>`;
+ const card=v=>`<div class="lk" style="align-items:flex-start"><span class="src">${esc(linkSrc(v.url))}</span><span style="flex:1;min-width:0"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.title||v.url)}</a><br><span class="mu sm">${esc((VCATS.find(c=>c[0]===v.cat)||['','Outro'])[1])}${v.mins?' · '+v.mins+' min':''}${v.done?' · feita '+v.done+'×':''}${v.note?' · '+esc(v.note):''}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="sm" data-act="cvEdit" data-v="${v.id}" aria-label="Editar">✎</button><button class="sm" data-act="cvDel" data-v="${v.id}" aria-label="Apagar">✕</button></span></div>`;
  const exL=Object.entries(S.links||{}).filter(([k,a])=>a&&a.length);
  return `<h1>Vídeos</h1><p class="mu">Guarda aulas que encontres e gostes (YouTube, Instagram ou outro site) para complementar os treinos. Abrem fora da app.</p>
  <div class="card"><h2>Guardar uma aula</h2><label>Ligação<input id="cv_url" type="url" inputmode="url" placeholder="https://youtu.be/..." autocomplete="off"></label><label>Nome (opcional)<input id="cv_title" placeholder="Ex.: Aula de pontapés 30 min"></label>
  <div class="row"><label class="grow">Categoria<select id="cv_cat">${VCATS.map(c=>`<option value="${c[0]}" ${c[0]===(ui.vcat&&ui.vcat!=='todos'?ui.vcat:'kick')?'selected':''}>${c[1]}</option>`).join('')}</select></label><label style="width:110px">Minutos<input id="cv_min" type="number" inputmode="numeric" min="1" max="300" placeholder="30"></label></div>
  <button class="pri wide" data-act="cvAdd">Guardar aula</button></div>
  <div class="chips" style="margin:8px 0">${[['todos','Todas'],...VCATS].map(c=>`<span class="chip ${f===c[0]?'on':''}" data-act="vcat" data-v="${c[0]}">${c[1]}${c[0]==='todos'?'':' '+L.filter(v=>v.cat===c[0]).length}</span>`).join('')}</div>
- <div class="card"><h2>As minhas aulas (${shown.length})</h2>${shown.length?[...shown].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(card).join(''):'<p class="mu">Ainda não guardaste aulas aqui.</p>'}<p class="mu sm">Toca em ✓ quando fizeres a aula: fica no registo e conta para os dias ativos.</p></div>
+ <div class="card"><h2>As minhas aulas (${shown.length})</h2>${shown.length?[...shown].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(card).join(''):'<p class="mu">Ainda não guardaste aulas aqui.</p>'}<p class="mu sm">Quando fizeres uma destas aulas, regista-a no separador Registo, em “Aula em vídeo”.</p></div>
  <div class="card"><h2>Vídeos guardados nos exercícios</h2>${exL.length?exL.map(([k,a])=>`<p style="margin:10px 0 2px"><b>${esc(exName(k))}</b> <button class="sm ghost" data-act="tech" data-v="${esc(k)}">Abrir exercício</button></p>${a.map(l=>`<div class="lk"><span class="src">${esc(linkSrc(l.url))}</span><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label||l.url)}</a></div>`).join('')}`).join(''):'<p class="mu sm">Quando guardares uma ligação na ficha de um exercício ou técnica (“+ Guardar ligação”), ela aparece também aqui.</p>'}</div>`}
 /* ====== UI ====== */
 let ui={tab:'hoje',cat:'kick',pers:false,steps:false,exT:null,mins:null,focus:null,energy:0,sheet:null};
@@ -979,8 +979,7 @@ function vToday(){
  <p class="mu sm">${focus.startsWith('forca')?'Força: supersets de 2 exercícios, 30 s entre eles e 60–90 s entre séries.':'Descanso entre rounds: '+LVL[curLevel()].rest+' s.'} Se tiveres pouco tempo, escolhe 5 min: conta como dia ativo.</p></details>
  <details class="card" id="d_steps" ${ui.steps?'open':''}><summary>Ver os ${steps.length} passos (${sumSecs(steps)/60} min)</summary>${steps.map(s=>`<div class="step"><span class="tn" ${s.img?`data-act="tech" data-v="${esc(s.ex||s.img)}" data-l="${s.ex?'':esc(s.label)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(s.img,true)}</i><span class="k-${s.kind}">${esc(s.label)}${s.kind==='work'?(s.set?` · série ${s.set}/${s.sets}`:` · round ${s.round}/${s.rounds}`):''}${s.img?' <span class="mu">ⓘ</span>':''}</span></span><span class="mu">${mmss(s.secs)}</span></div>`).join('')}<p class="mu sm">Toca num exercício para ver como se faz, a carga e vídeos.</p></details>
  ${nb?`<div class="card"><b>Rumo ao cinto ${esc(beltName(nb))}</b><p class="mu sm">${bs&&p.beltDate?`${bs.done}/${bs.classes} aulas · exame a partir de ${fmt(bs.eligible)}`:'Define a data do teu cinto atual no separador Cinto.'}</p></div>`:''}
- <button class="pri wide" data-act="manual" style="margin-bottom:4px">+ Registar treino feito fora da app</button><p class="mu sm" style="text-align:center">Aula na escola, saco, ginásio, natação ou outro</p>
- <button class="wide" data-act="runNew" style="margin-bottom:8px">+ Registar corrida</button>
+ <p class="mu sm">Treinos feitos fora da app, corridas e aulas na escola acrescentam-se no separador Registo.</p>
  <p class="mu sm">Se sentires dor aguda, para. Isto não substitui o teu treinador nem avaliação médica.</p>`}
 function vTimer(){
  const presets=[{n:'Boxe 3×3 min',prep:10,round:180,rest:60,rounds:3,warn:10},{n:'Treino 5×3 min',prep:10,round:180,rest:60,rounds:5,warn:10},{n:'Competição 3×2 min',prep:10,round:120,rest:60,rounds:3,warn:10},{n:'Tabata 8×20s',prep:10,round:20,rest:10,rounds:8,warn:0},...S.presets];
@@ -1017,7 +1016,7 @@ function vBelt(){
  <div class="card"><div class="row"><label class="grow">Cinto atual<select id="b_belt" data-act="setBelt">${BELTS.slice(0,-1).map(b=>`<option value="${b[0]}" ${p.belt===b[0]?'selected':''}>${b[1]} (${b[2]})</option>`).join('')}</select></label><label class="grow">Data do último exame<input id="b_date" type="date" value="${esc(p.beltDate)}" data-act="setBeltDate"></label></div><label>Data do próximo exame, se já estiver marcada<input id="b_exam" type="date" min="${today()}" value="${esc(p.examDate)}" data-act="setExamDate"></label></div>
  ${st?`<div class="card"><h2>Para o cinto ${esc(beltName(nb))}</h2><p>Tempo mínimo: <b>${st.months} meses</b> · aulas mínimas: <b>${st.classes}</b> (só contam 12 por mês) · exame feito pelo <b>${esc(st.by)}</b>.</p>
  ${p.beltDate?`<p>Exame possível a partir de <b>${fmt(st.eligible)}</b> ${st.timeOk?'✓':''}</p><div class="bar"><i style="width:${Math.min(100,st.done/st.classes*100)}%"></i></div><p class="mu sm">${st.done}/${st.classes} aulas contadas ${st.classesOk?'✓':'(faltam '+st.missing+')'} ${st.ready?'· requisitos de tempo e aulas cumpridos':''}</p>`:'<p class="warn card">Indica a data do último exame para calcular as datas.</p>'}
- <div class="row"><button class="pri" data-act="addClass">+ Aula na escola (hoje)</button><button class="ghost sm" data-act="classes">Ver/editar aulas</button></div></div>
+ <button class="ghost wide" data-act="classes">Ver aulas registadas</button><p class="mu sm">Para acrescentar uma aula, usa “+ Registar treino” no separador Registo.</p></div>
  ${vEvo()}
  <div class="card"><h2>Técnicas do exame — ${Math.round(prog*100)}% prontas</h2><div class="bar"><i style="width:${prog*100}%"></i></div><p class="mu sm">${list.filter(x=>statusOf(x.id)>=3).length}/${list.length} prontas.</p><button class="pri wide" data-act="tab" data-v="exame">Abrir lista e simulacro do exame</button></div></div>`:'<div class="card">Cinto preto: o programa dos Dans exige currículo e trabalhos; consulta o regulamento.</div>'}
  <div class="card"><h2>Mapa até ao cinto preto</h2><table style="width:100%;font-size:13px;border-collapse:collapse"><tr class="mu"><td>Passagem</td><td>Tempo</td><td>Aulas</td><td>Exame</td></tr>${road}</table><p class="mu sm">Tempo mínimo total a partir do cinto atual: ${accM} meses (${(accM/12).toFixed(1)} anos) e ${accC} aulas. O 1º Dan exige 18 anos de idade. Existem duas federações em disputa em Portugal: confirma qual é a da tua escola.</p></div>`}
@@ -1084,19 +1083,21 @@ function runsCard(){const L=S.sessions.filter(isRun),by={};for(const s of L){con
  <button class="pri wide" data-act="runNew" style="margin-top:10px">+ Registar corrida</button></div>`}
 /* ====== v1.14: registar treinos feitos fora da app. act = tipo; uma aula na escola fica ligada à aula do cinto por classId, para contar uma só vez ====== */
 /* [id, nome, categoria, minutos por omissão] */
-const ACTS=[['aula','Aula na escola','kick',60],['saco','Saco','kick',30],['sparring','Sparring','kick',30],['tecnica','Técnica ou shadow','kick',20],['ginasio','Ginásio','forca',60],['corrida','Corrida','cond',30],['bici','Bicicleta','cond',45],['natacao','Natação','cond',45],['caminhada','Caminhada','cond',45],['jogo','Futebol ou outro jogo','cond',60],['ioga','Ioga ou mobilidade','mob',30],['outro','Outro','',30]];
+const ACTS=[['aula','Aula na escola','kick',60],['saco','Saco','kick',30],['sparring','Sparring','kick',30],['tecnica','Técnica ou shadow','kick',20],['ginasio','Ginásio','forca',60],['corrida','Corrida','cond',30],['bici','Bicicleta','cond',45],['natacao','Natação','cond',45],['caminhada','Caminhada','cond',45],['jogo','Futebol ou outro jogo','cond',60],['ioga','Ioga ou mobilidade','mob',30],['video','Aula em vídeo','kick',30],['outro','Outro','',30]];
 const ACTCAT=[['kick','Kickboxing'],['forca','Força'],['mob','Mobilidade'],['cond','Condição física']];
+const vidCat=v=>({flex:'mob',outro:'kick'}[v.cat]||v.cat||'kick'),vidOf=id=>(S.classVids||[]).find(v=>v.id===id);
 const actOf=k=>ACTS.find(a=>a[0]===k);
 const classUsed=(id,but)=>S.sessions.find(s=>s.classId===id&&s.id!==but);
 function manOpen(id){const s=id?S.sessions.find(x=>x.id===id&&actOf(x.act)):null;
- ui.sheet=s?{type:'manual',id:s.id,act:s.act,date:s.date.slice(0,10),mins:s.minutes,name:s.act==='outro'?s.title:'',note:s.note||'',cat:s.cat,rpe:s.rpe||null,pain:s.pain||null,own:true}:{type:'manual',id:null,act:null,date:today(),mins:'',name:'',note:'',cat:null,rpe:null,pain:null};sheet()}
+ ui.sheet=s?{type:'manual',id:s.id,act:s.act,date:s.date.slice(0,10),mins:s.minutes,name:s.act==='outro'?s.title:'',note:s.note||'',cat:s.cat,rpe:s.rpe||null,pain:s.pain||null,own:true,vid:vidOf(s.vidId)?s.vidId:''}:{type:'manual',id:null,act:null,date:today(),mins:'',name:'',note:'',cat:null,rpe:null,pain:null};sheet()}
 /* guarda o que já está escrito antes de voltar a desenhar a folha */
-function manRead(){const sh=ui.sheet;if(!$('mm'))return;const m=$('mm').value;if(m!==String(sh.mins))sh.own=true;sh.mins=m;sh.date=$('mdate').value;sh.note=$('mnote').value;if($('mt'))sh.name=$('mt').value}
+function manRead(){const sh=ui.sheet;if(!$('mm'))return;const m=$('mm').value;if(m!==String(sh.mins))sh.own=true;sh.mins=m;sh.date=$('mdate').value;sh.note=$('mnote').value;if($('mt'))sh.name=$('mt').value;if($('mvid'))sh.vid=$('mvid').value}
 function manPick(k){manRead();const sh=ui.sheet,a=actOf(k);if(!a)return;if(k==='corrida'){const d=sh.date;runOpen();if(d)$('ru_date').value=d;return}
- sh.act=k;if(!sh.own){const l=S.sessions.filter(x=>x.act===k).sort((x,y)=>x.date.localeCompare(y.date)).pop();sh.mins=l?l.minutes:a[3]}sheet()}
+ sh.act=k;if(k==='video'){if(!sh.vid&&!sh.id)sh.vid=(S.classVids.slice(-1)[0]||{}).id||'';if(!sh.own)sh.mins=(vidOf(sh.vid)||{}).mins||a[3]}else if(!sh.own){const l=S.sessions.filter(x=>x.act===k).sort((x,y)=>x.date.localeCompare(y.date)).pop();sh.mins=l?l.minutes:a[3]}sheet()}
 function manSheet(sh){const a=actOf(sh.act),chips=(k,opts)=>`<div class="chips">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
- return `<div class="modal"><div><h2>${sh.id?'Editar treino':'Registar treino'}</h2><h3>O que fizeste?</h3><div class="chips" id="macts">${ACTS.filter(x=>!sh.id||x[0]!=='corrida').map(x=>`<span class="chip ${x[0]===sh.act?'on':''}" data-act="manAct" data-v="${x[0]}">${x[1]}</span>`).join('')}</div>
- ${a?`${sh.act==='aula'?'<p class="mu sm">Conta como treino e como aula para o cinto. Não precisas de a marcar outra vez no separador Cinto.</p>':''}
+ return `<div class="modal"><div><h2>${sh.id?'Editar treino':'Registar treino'}</h2><h3>O que fizeste?</h3><div class="chips" id="macts">${ACTS.filter(x=>x[0]==='corrida'?!sh.id:x[0]!=='video'||sh.act==='video'||(S.classVids||[]).length).map(x=>`<span class="chip ${x[0]===sh.act?'on':''}" data-act="manAct" data-v="${x[0]}">${x[1]}</span>`).join('')}</div>
+ ${a?`${sh.act==='aula'?'<p class="mu sm">Conta como treino e como aula para o cinto. Conta uma só vez.</p>':''}
+ ${sh.act==='video'?`<label>Que aula?<select id="mvid" data-act="manVid">${sh.id&&!sh.vid?`<option value="">${esc(S.sessions.find(x=>x.id===sh.id).title)}</option>`:''}${[...(S.classVids||[])].reverse().map(v=>`<option value="${esc(v.id)}" ${v.id===sh.vid?'selected':''}>${esc(v.title)}</option>`).join('')}</select></label>`:''}
  ${sh.act==='outro'?`<label>Nome do treino<input id="mt" maxlength="80" placeholder="Ex.: escalada, padel, dança" value="${esc(sh.name)}"></label><h3>Conta como</h3>${chips('cat',ACTCAT)}`:''}
  <div class="row" style="flex-wrap:nowrap"><label class="grow">Data<input id="mdate" type="date" max="${today()}" value="${esc(sh.date)}"></label><label class="grow">Minutos<input id="mm" type="number" inputmode="numeric" min="1" max="300" value="${esc(sh.mins)}"></label></div>
  <h3>Quanto te custou? (opcional)</h3>${chips('rpe',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]))}<p class="mu sm" id="rpelab">${sh.rpe?esc(RPEL[sh.rpe]):'1 = muito leve · 5 = difícil · 10 = máximo'}</p>
@@ -1107,16 +1108,19 @@ function manSheet(sh){const a=actOf(sh.act),chips=(k,opts)=>`<div class="chips">
 async function manSave(){manRead();const sh=ui.sheet,a=actOf(sh.act),mn=Math.floor(Number(sh.mins)),date=sh.date;if(!a)return;
  if(!okDate(date)||date>today()){info('Confirma a data','Escolhe a data do treino, de hoje ou anterior.');return}
  if(!(mn>=1&&mn<=300)){info('Confirma os minutos','Escreve um número de 1 a 300.');return}
- const title=a[0]==='outro'?sh.name.trim().slice(0,80):a[1];if(!title){info('Falta o nome','Escreve que treino fizeste.');return}
+ const s=sh.id?S.sessions.find(x=>x.id===sh.id):null,vd=a[0]==='video'?vidOf(sh.vid):null,keep=a[0]==='video'&&!vd&&s&&s.act==='video';
+ if(a[0]==='video'&&!vd&&!keep){info('Falta a aula','Escolhe a aula em vídeo que fizeste.');return}
+ const title=vd?'Aula: '+vd.title:keep?s.title:a[0]==='outro'?sh.name.trim().slice(0,80):a[1];if(!title){info('Falta o nome','Escreve que treino fizeste.');return}
  if(a[0]==='outro'&&!sh.cat){info('Falta escolher','Diz se conta como kickboxing, força, mobilidade ou condição física.');return}
- const s=sh.id?S.sessions.find(x=>x.id===sh.id):null;let cl=null,make=false;
+ let cl=null,make=false;
  if(a[0]==='aula'){const own=s&&S.classes.find(c=>c.id===s.classId),day=S.classes.filter(c=>c.date===date&&c!==own);
   if(own&&(own.date===date||!day.length))cl=own;
   else{cl=day.find(c=>!classUsed(c.id,sh.id))||null;if(!cl){if(day.length&&!await againAsk(date))return;if(ui.sheet!==sh)return;cl=own||null;make=!own}}}
  const shot=gameShot(),n=s||{id:uid(),feedback:''},old=n.classId,had=!!cl&&cl.date===date&&cl.id!==old;
  if(make){cl={id:uid(),date};S.classes.push(cl)}else if(cl)cl.date=date;
  if(old&&(!cl||cl.id!==old))S.classes=S.classes.filter(c=>c.id!==old);
- Object.assign(n,{date,minutes:mn,title,act:a[0],cat:a[2]||sh.cat,note:sh.note.trim().slice(0,200)});if(cl)n.classId=cl.id;else delete n.classId;
+ Object.assign(n,{date,minutes:mn,title,act:a[0],cat:vd?vidCat(vd):keep?s.cat:a[2]||sh.cat,note:sh.note.trim().slice(0,200)});if(cl)n.classId=cl.id;else delete n.classId;
+ if(vd){if(n.vidId!==vd.id)vd.done=(vd.done||0)+1;n.vidId=vd.id;if(!vd.mins)vd.mins=mn}else if(!keep)delete n.vidId;
  if(sh.rpe){n.rpe=sh.rpe;n.load=sh.rpe*mn}if(sh.pain)n.pain=sh.pain;
  if(!s)S.sessions.push(n);else gameSync(S,true);save();ui.sheet=null;sheet();render();if(BLOCKED)return;
  const x=s?'':celebrate(shot,{title:title+' · '+mn+' min',line:had?'A aula desse dia já estava marcada no Cinto: conta só uma vez.':''});if(x!==null)toast((had?'Treino guardado. A aula já estava marcada e conta só uma vez':'Treino guardado')+x)}
@@ -1372,7 +1376,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='combo')m.innerHTML=comboSheet(sh);
  if(sh.type==='goals')m.innerHTML=goalsSheet(sh);
  if(sh.type==='manual')m.innerHTML=manSheet(sh);
- if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><div class="row"><input id="cdate" type="date" value="${today()}" style="width:auto"><button class="pri" data-act="classAdd">Adicionar</button></div><p class="mu sm">Só contam 12 aulas por mês no cálculo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
+ if(sh.type==='classes'){const cl=[...S.classes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);m.innerHTML=`<div class="modal"><div><h2>Aulas na escola</h2><p class="mu sm">Só contam 12 aulas por mês no cálculo. Para acrescentar uma aula, usa o separador Registo.</p>${cl.map(c=>`<div class="sk"><span>${fmt(c.date)}</span><button class="sm" data-act="classDel" data-v="${c.id}">Apagar</button></div>`).join('')||'<p class="mu">Sem aulas registadas.</p>'}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='kw'){const w=KW.find(x=>x.id===sh.id),rs=wRounds(w),fav=(S.favs||[]).includes(w.id);m.innerHTML=`<div class="modal"><div><h2>${esc(w.n)}</h2><p class="mu">${esc(w.d)}</p><p><b>${kwMins(w.id)} min</b> · ${w.type==='pairs'?`${w.sets} séries de cada, aos pares (30 s entre os dois, ${w.rr} s entre séries)`:w.type?kwSub(w):`${w.warm} min de aquecimento · ${rs.length} rounds de ${mmss(w.r)} com ${w.rest} s de descanso · ${w.cool||2} min de retorno à calma`}</p>${rs.map((r,i)=>`<div class="step"><span class="tn" data-act="tech" data-v="${esc(r[2])}" data-l="${esc(r[0])}"><i class="thumb" style="width:46px;height:46px">${figSVG(r[2],true)}</i><span>${i+1}. ${esc(r[0])} <span class="mu">ⓘ</span><br><span class="mu sm">${esc(r[1])}</span></span></span></div>`).join('')}<div class="row" style="margin-top:12px"><button class="pri grow" data-act="kwStart" data-v="${w.id}">▶ Começar</button><button data-act="kwFav" data-v="${w.id}">${fav?'★ Favorito':'☆ Favorito'}</button></div><button class="ghost wide" data-act="sheetClose" style="margin-top:10px">Fechar</button></div></div>`}
  if(sh.type==='tech'){const id=sh.id,ex=EX[id],isExam=ORDER.some(t=>EXAM[t].some(it=>it[1]===id)),title=sh.label||exName(id),ld=S.loads&&S.loads[id];
   m.innerHTML=`<div class="modal"><div><h2>${esc(title)}</h2>${IMG[id]?`<div class="fig" style="max-width:260px;margin:10px auto">${figAnim(id)}</div><div class="fig">${figSVG(id,false)}</div><p class="mu sm">Vista de lado: em cima o movimento, em baixo 1 é o início e 2 o fim. A forma correta é a que o teu treinador ensina.</p>`:''}
@@ -1470,9 +1474,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'theme':S.profile.theme=v;S.profile.themeSet=true;save();applyTheme();render();break;
  case 'drill':{ui.sheet=null;sheet();const nm=skillName(v);const st=[{kind:'prep',secs:5,label:'Prepara-te',cue:'Guarda alta.',img:'guard'}];for(let i=1;i<=3;i++){st.push({kind:'work',secs:40,label:nm,img:v,cue:'Execução limpa e ritmo controlado. Alterna os lados.',round:i,rounds:3});if(i<3)st.push({kind:'rest',secs:20,label:'Descanso',img:'calm',cue:'Respira e solta os ombros.'})}runSteps(st,{title:nm,warn:0,timerOnly:true});break}
  case 'simulate':{const tg=examTargetUI(),items=examList(tg).filter(x=>x.g!=='o');const st=items.map((x,i)=>({kind:'work',secs:25,img:x.id,label:x.name,cue:'Como no exame: execução limpa, dos dois lados, com a guarda alta.',round:i+1,rounds:items.length}));runSteps(st,{title:'Simulacro · exame '+beltName(tg),warn:0,timerOnly:true,selfcheck:tg});break}
- case 'addClass':{if(S.classes.some(c=>c.date===today())&&!await againAsk(today()))break;const shot=gameShot();S.classes.push({id:uid(),date:today()});save();render();const x=celebrate(shot,{title:'Aula na escola'});if(x!==null)toast('Aula registada'+x);break}
  case 'classes':ui.sheet={type:'classes'};sheet();break;
- case 'classAdd':{const d=$('cdate').value;if(d){if(S.classes.some(c=>c.date===d)&&!await againAsk(d))break;S.classes.push({id:uid(),date:d});gameSync(S);save();sheet();render()}break}
  case 'classDel':{const l=classUsed(v);if(l&&!await ask('Apagar esta aula?','Apagar',`O treino de ${l.minutes} min registado com ela também é apagado.`))break;if(l)S.sessions=S.sessions.filter(s=>s!==l);S.classes=S.classes.filter(c=>c.id!==v);gameSync(S,true);save();sheet();render();break}
  case 'delSession':{const l=S.sessions.find(s=>s.id===v),c=l&&l.classId;if(await ask('Apagar este treino?','Apagar',c?'A aula na escola ligada a este treino também deixa de contar para o cinto.':undefined)){S.sessions=S.sessions.filter(s=>s.id!==v);if(c)S.classes=S.classes.filter(x=>x.id!==c);gameSync(S,true);save();render()}}break;
  case 'export':{await exportData();break}
@@ -1494,8 +1496,6 @@ case 'pasteData':{const tx=await dlg({title:'Colar cópia',msg:'Cola aqui o text
   S.classVids.push({id:uid(),url:u,title:($('cv_title').value||'').trim().slice(0,120)||linkSrc(u)+' · '+new URL(u).pathname.replace(/^\/+/,'').slice(0,40),cat:$('cv_cat').value,mins:mm>0&&mm<=300?mm:0,note:'',date:today(),done:0});save();render();toast('Aula guardada');break}
  case 'cvDel':{if(!await ask('Apagar esta aula?','Apagar'))break;S.classVids=S.classVids.filter(x=>x.id!==v);save();render();break}
  case 'cvEdit':{const x=S.classVids.find(y=>y.id===v);if(!x)break;const tx=await dlg({title:'Nome da aula',msg:'Muda o nome ou acrescenta uma nota depois de “ | ”, por exemplo: Pontapés 30 min | boa para sábado.',text:x.title+(x.note?' | '+x.note:''),ok:'Guardar'});if(tx==null)break;const [a,...b]=String(tx).split('|');x.title=a.trim().slice(0,120)||x.title;x.note=b.join('|').trim().slice(0,200);save();render();break}
- case 'cvDone':{const x=S.classVids.find(y=>y.id===v);if(!x)break;let mm=x.mins;if(!mm){const tx=await dlg({title:'Quantos minutos durou?',text:'30',ok:'Registar'});if(tx==null)break;mm=Math.floor(Number(tx));if(!(mm>0&&mm<=300)){info('Minutos inválidos','Escreve um número de 1 a 300.');break}x.mins=mm}
-  const shot=gameShot();x.done=(x.done||0)+1;addSession({minutes:mm,title:'Aula: '+x.title,feedback:'',note:''});save();render();const g=celebrate(shot,{title:'Aula: '+x.title});if(g!==null)toast('Aula registada ('+mm+' min)'+g);break}
  case 'openVideo':ui.sheet={type:'video',id:v};sheet();break;
  case 'vidSave':{const sh=ui.sheet;const rec=sh.draft||S.videos.find(x=>x.id===sh.id);const checks={};document.querySelectorAll('.vchk').forEach(c=>checks[c.dataset.i]=c.checked);rec.tag=$('vtag').value.slice(0,60);rec.note=$('vnote').value.slice(0,300);rec.checks=checks;if(sh.draft){await IDB.put(rec.id,sh.blob);S.videos.push(rec)}save();ui.sheet=null;sheet();render();break}
  case 'vidDel':{const sh=ui.sheet;if(sh.draft){ui.sheet=null;sheet();break}if(await ask('Apagar este vídeo?','Apagar','O ficheiro é removido deste aparelho.')){await IDB.del(sh.id);S.videos=S.videos.filter(x=>x.id!==sh.id);save();ui.sheet=null;sheet();render()}break}
@@ -1503,6 +1503,7 @@ case 'pasteData':{const tx=await dlg({title:'Colar cópia',msg:'Cola aqui o text
  }});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,p=S.profile;
  if(a==='coF'||a==='coM'){const sh=ui.sheet;if(sh&&sh.type==='combo'){if(a==='coF')sh.f[+t.dataset.v]=t.value;else sh.m[+t.dataset.v]=Number(t.value);sheet()}return}
+ if(a==='manVid'){const sh=ui.sheet;if(sh&&sh.type==='manual'){manRead();const v=vidOf(sh.vid);if(!sh.own&&v)sh.mins=v.mins||30;sheet()}return}
  if(a==='avSel'){if(ui.sheet&&ui.sheet.av)ui.sheet.av[+t.dataset.v]=Number(t.value);return}
  if(a==='pzFile'){const f=t.files&&t.files[0];t.value='';if(f)pzAnalyse(f,t.dataset.v);return}
  if(a==='setBelt'){if(p.belt!==t.value)p.prevClasses=0;p.belt=t.value;save();render()}
