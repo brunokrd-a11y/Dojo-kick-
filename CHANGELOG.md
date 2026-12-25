@@ -1,8 +1,26 @@
 # Registo de alterações
-## 1.9 — 25/12/2026
+## 1.12 — 25/12/2026
 - Ilustrações novas em todos os exercícios: um lutador desenhado e animado, com luvas, pesos, rasto e impacto dos golpes. A faixa da cintura tem a cor do cinto atual.
 - O reverso (direto de trás) e o cross (gancho) passam a ter figuras diferentes.
 - Tudo é desenhado pela app, sem ficheiros externos, e funciona sem rede. Os dados não mudam: o esquema continua a ser o 1.
+
+## 1.11 — 25/12/2026
+- Pronta para colegas testarem: quem abre a app pela primeira vez já não recebe a data do cinto e as 17 aulas do autor (a conversão da v0.9 passa a aplicar-se só a quem já tinha registos guardados).
+- Boas-vindas no Hoje para quem começa: cinto atual, data do cinto e aulas feitas desde então. Também dá para colar uma cópia.
+- Cartão "Dar a tua opinião" em Mais: abre a mensagem no WhatsApp (ou noutra app), com um resumo de uso das últimas 4 semanas, só números, se a pessoa quiser.
+- O esquema continua a ser o 1.
+
+## 1.10 — 25/12/2026
+- Cada treino sugerido, o de hoje e o seguinte, vem justificado em três partes: os dados da pessoa, o lugar no plano maior e o que diz a ciência, com fonte e grau de certeza.
+- Cartão "O teu plano maior", com quatro fases até ao exame. A data do próximo exame pode ser marcada no Cinto; sem ela, a app estima. As fases pesam na sugestão do dia quando há objetivos definidos.
+- Pontos e 12 patamares, calculados a partir de tudo o que já está registado. Há um limite de pontos por dia, para não premiar treino a mais.
+- Três missões por semana, ajustadas aos objetivos e ao que a pessoa costuma fazer.
+- Cartão "Próximos objetivos" no Hoje: cinto, técnica do exame, carga de força e conquista mais próxima.
+- A frase do dia passa a olhar para a semana, a sequência, as pausas e a dor registada.
+- Conquistas: passam de 8 para 29, com progresso. As que já estavam ganhas mantêm-se.
+- Resumo no fim do treino, com pontos, recordes, missões e conquistas novas.
+- Botão "Sem tempo? Faz só 5 minutos".
+- O esquema continua a ser o 1: `game` guarda só as missões de cada semana e as conquistas ganhas. Os pontos nunca são guardados.
 
 ## 1.8 — 24/12/2026
 - Registar corridas com distância, tempo e pace: preenchem-se dois e a app calcula o terceiro. Dá para escolher a data, editar e apagar.
