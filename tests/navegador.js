@@ -62,6 +62,13 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   assert.ok(r.n > 20); assert.deepEqual(r.falhas, []); passo('todos os ' + r.n + ' treinos do catálogo e os gerados têm passos válidos');
   assert.equal(r.max12, 12); assert.equal(r.fev, '2026-02-28'); assert.equal(r.dias, 1); passo('regras do cinto e da semana');
 
+  const figs = await p.evaluate(() => {
+    const usadas = new Set([...Object.keys(IMG), ...Object.values(DRILLIMG), ...KW.map((w) => w.img), ...CATS.map((c) => c[2])]), mas = [];
+    for (const k of usadas) { if (!(k in IMG)) { mas.push('falta ' + k); continue; } let h = figSVG(k, true) + figSVG(k, false); if (IMG[k]) for (let t = 0; t < 2600; t += 100) h += animFrame(k, t); if (/NaN|undefined|Infinity/.test(h)) mas.push(k); }
+    return { n: usadas.size, mas };
+  });
+  assert.deepEqual(figs.mas, []); passo('as ' + figs.n + ' ilustrações existem e desenham-se em toda a animação');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
