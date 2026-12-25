@@ -38,15 +38,15 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   const novo = JSON.stringify({ ...bons(3), v: 2 });
   p = await abrir({ [KEY]: novo }); assert.match(await dlg(p), /mais recente/); await p.click('[data-dlg=ok]'); await p.evaluate(() => { S.sessions.push({ id: 'x', date: today(), minutes: 9 }); save(); }); assert.equal(await ler(p), novo); passo('registos de uma versão mais recente nunca são gravados por cima');
 
-  p = await abrir({ [KEY]: JSON.stringify(bons(1)) }); const val = (i) => p.inputValue('#' + i), sess = async () => JSON.parse(await ler(p)).sessions, nivel = await p.evaluate(() => S.profile.level + '/' + S.profile.easy);
+  p = await abrir({ [KEY]: JSON.stringify(bons(1)) }); const val = (i) => p.inputValue('#' + i), fechar = async () => { const b = p.locator('.win [data-act=sheetClose]'); if (await b.count()) await b.click(); }, sess = async () => JSON.parse(await ler(p)).sessions, nivel = await p.evaluate(() => S.profile.level + '/' + S.profile.easy);
   await p.click('[data-act=runNew]'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /dois destes três/); await p.click('[data-dlg=ok]');
   await p.fill('#ru_km', '5,2'); await p.fill('#ru_m', '28'); await p.fill('#ru_s', '30'); assert.equal(await val('ru_pm') + ':' + await val('ru_ps'), '5:29');
   if (process.argv[3]) await p.screenshot({ path: process.argv[3] });
   await p.fill('#ru_note', '<img src=x>'); await p.click('[data-act=ck][data-k=rpe][data-v="3"]'); await p.click('[data-act=runSave]');
-  let c = (await sess())[1]; assert.deepEqual(c.run, { km: 5.2, secs: 1710 }); assert.equal(c.minutes, 29); assert.equal(c.cat, 'cond'); assert.equal(c.load, 87); assert.equal(await p.evaluate(() => S.profile.level + '/' + S.profile.easy), nivel); passo('regista uma corrida e calcula o pace, sem mexer no nível');
+  let c = (await sess())[1]; assert.match(await p.textContent('.win'), /5 km de uma vez/); await p.click('[data-act=sheetClose]'); assert.deepEqual(c.run, { km: 5.2, secs: 1710 }); assert.equal(c.minutes, 29); assert.equal(c.cat, 'cond'); assert.equal(c.load, 87); assert.equal(await p.evaluate(() => S.profile.level + '/' + S.profile.easy), nivel); passo('regista uma corrida e calcula o pace, sem mexer no nível');
   await p.click('[data-act=runNew]'); await p.fill('#ru_date', '2026-12-10'); await p.fill('#ru_pm', '6'); await p.fill('#ru_km', '12'); assert.equal([await val('ru_h'), await val('ru_m'), await val('ru_s')].join(':'), '1:12:00');
   await p.fill('#ru_km', ''); assert.equal(await val('ru_m'), ''); await p.fill('#ru_h', '1'); assert.equal(await val('ru_km'), '10'); await p.click('[data-act=runSave]');
-  c = (await sess())[2]; assert.deepEqual([c.date, c.run], ['2026-12-10', { km: 10, secs: 3600 }]); passo('calcula o tempo ou a distância a partir do pace');
+  await fechar(); c = (await sess())[2]; assert.deepEqual([c.date, c.run], ['2026-12-10', { km: 10, secs: 3600 }]); passo('calcula o tempo ou a distância a partir do pace');
   await p.evaluate(() => { ui.tab = 'registo'; render(); }); assert.match(await p.textContent('#runs'), /15,2 km/); assert.match(await p.textContent('#app'), /5,2 km · 28:30 · 5:29 min\/km/); assert.equal(await p.locator('img[src=x]').count(), 0); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (process.argv[4]) await p.screenshot({ path: process.argv[4] });
   await p.locator('[data-act=runEdit]').first().click(); assert.equal(await val('ru_km'), '5,2'); await p.fill('#ru_km', '50'); await p.click('[data-act=runSave]'); assert.match(await dlg(p), /não parece certo/); await p.click('[data-dlg=ok]');
@@ -61,6 +61,29 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   });
   assert.ok(r.n > 20); assert.deepEqual(r.falhas, []); passo('todos os ' + r.n + ' treinos do catálogo e os gerados têm passos válidos');
   assert.equal(r.max12, 12); assert.equal(r.fev, '2026-02-28'); assert.equal(r.dias, 1); passo('regras do cinto e da semana');
+
+  p = await abrir({ [KEY]: JSON.stringify(bons(12)) });
+  const j = await p.evaluate(() => {
+    const base = () => { const s = DEF(); s.profile.goal = 3; return s; }, tr = (date, minutes, x) => ({ id: date + minutes, date, minutes, title: 'T', ...x }), out = {};
+    let s = base(); out.zero = gamePoints(s); s.sessions = [tr('2026-11-02', 40), tr('2026-11-02', 50)]; out.limite = gamePoints(s);
+    s.sessions.push(tr('2026-11-03', 10), tr('2026-11-05', 10)); out.semana = gamePoints(s);
+    s = base(); for (const d of ['02', '03', '04', '09', '10', '11', '24', '25', '26']) s.sessions.push(tr('2026-11-' + d, 10)); out.seq = bestWeeks(s);
+    s = base(); s.profile.goal = 6; s.sessions = [tr('2026-11-02', 10), tr('2026-11-10', 10)]; out.metas = pickMissions(s, '2026-11-16')[0][1]; out.domingo = pickMissions(s, '2026-11-22')[0][1];
+    s = base(); out.semCinto = planPhase(s, '2026-11-01'); s.profile.beltDate = '2026-03-21'; s.profile.prevClasses = 17;
+    out.fases = [['2026-04-01', ''], ['2026-06-01', '2026-07-01'], ['2026-06-20', '2026-07-01'], ['2026-06-20', '2026-06-01']].map(([r, e]) => { s.profile.examDate = e; return planPhase(s, r).k; });
+    out.links = Object.values(CIENCIA).every((c) => c[2].length && c[2].every((l) => l[1].startsWith('https://')));
+    out.ids = new Set(BADGES.map((b) => b[0])).size === BADGES.length; out.ganhas = Object.keys(S.game.b); out.gravado = JSON.parse(localStorage.getItem(KEY)).game.b.t10;
+    return out;
+  });
+  assert.equal(j.zero, 0); assert.equal(j.limite, 80); assert.equal(j.semana, 80 + 60 + 50); assert.equal(j.seq, 2); assert.equal(j.metas, 2); assert.equal(j.domingo, 1); passo('pontos com limite por dia, sequência e missões ajustadas');
+  assert.equal(j.semCinto, null); assert.deepEqual(j.fases.slice(1, 3), ['exame', 'afinar']); assert.ok(j.fases[0] !== 'exame' && j.fases[3] !== 'afinar'); assert.ok(j.links); passo('fases do plano até ao exame, e fontes em todas as justificações');
+  assert.ok(j.ids); assert.ok(j.ganhas.includes('t10')); assert.equal(j.gravado, ''); assert.equal(await p.locator('.win').count(), 0); passo('quem já tinha registos recebe as conquistas sem festejos');
+  for (const g of [[], ['exame', 'forca'], ['flex'], ['resist']]) { const t = await p.evaluate((g) => { S.profile.goals = g; S.profile.testSnooze = '2099-01-01'; ui.tab = 'hoje'; render(); return document.querySelector('#app').innerText; }, g);
+    for (const x of ['Porquê este treino', 'No plano maior', 'O que diz a ciência', 'Missões da semana', 'Próximos objetivos', 'O teu plano maior']) assert.ok(t.toLowerCase().includes(x.toLowerCase()), g + ': ' + x); assert.ok(!/undefined|NaN|null/.test(t)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); } passo('o treino de hoje e o seguinte vêm justificados, com e sem objetivos');
+  await p.click('[data-act=quick5]'); await p.evaluate(() => finishRun()); await p.click('[data-act=runFinish]'); await p.click('[data-act=ck][data-k=rpe][data-v="4"]'); await p.click('[data-act=fbSave]');
+  assert.match(await p.textContent('.gain'), /\+\d+ pontos/); if (process.argv[5]) { await p.waitForTimeout(3500); await p.screenshot({ path: process.argv[5] }); } await p.click('[data-act=sheetClose]'); assert.match(await p.textContent('.coach'), /Já treinaste hoje/); assert.equal(await p.locator('[data-act=quick5]').count(), 0); passo('no fim do treino mostra os pontos e muda a frase do dia');
+  await p.click('#lvl'); assert.match(await p.textContent('#modal'), /O teu percurso/); await p.click('#modal [data-act=sheetClose]');
+  await p.evaluate(() => { S.sessions = S.sessions.slice(0, 3); gameSync(S, true); }); assert.equal(await p.evaluate(() => S.game.b.t10), undefined); passo('apagar treinos retira a conquista que deixou de ser verdade');
 
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
