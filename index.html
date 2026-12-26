@@ -348,7 +348,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.24',AKEY=KEY+'.auto';
+const APPV='1.25',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -1426,7 +1426,7 @@ function vMore(){
  <li><b>Pontos e missões:</b> a gamificação aumenta a atividade física, mas o efeito a longo prazo é pequeno (<a href="${PM(34982715)}" target="_blank" rel="noopener noreferrer">Mazeas 2022</a>). Metas que se ajustam ao que já fazes funcionaram melhor do que metas fixas (<a href="${PM(24349392)}" target="_blank" rel="noopener noreferrer">Adams 2013</a>). Os valores dos pontos são escolha da app.</li></ul>
  <p class="mu sm">As técnicas de kickboxing seguem o regulamento da FPKMT. A ordem dos treinos de kickboxing é escolha minha, não um estudo. As fontes das aulas guiadas estão no fim do programa, em Treinos.</p></div>
  <div class="card"><h2>Vídeo e foto para rever</h2><p class="mu sm">Grava um exercício para reveres a técnica com a lista de verificação. A app não analisa o vídeo: para feedback de postura mostra-o ao teu treinador.</p>
- <label>Gravar ou escolher vídeo/foto<input id="vidfile" type="file" accept="video/*,image/*" capture="environment" data-act="videoPick"></label>
+ <label>Gravar agora, ou escolher das fotos ou dos ficheiros<input id="vidfile" type="file" accept="video/*,image/*" data-act="videoPick"></label>
  ${S.videos.length?S.videos.map(v=>`<div class="sk"><span>${fmt(v.date)} · ${esc(v.tag||'Sem etiqueta')} <span class="mu sm">${v.checks?Object.values(v.checks).filter(Boolean).length+'/'+CHECKS.length+' ✓':''}</span></span><span><button class="sm" data-act="openVideo" data-v="${v.id}">Abrir</button></span></div>`).join(''):''}</div>
  ${feedbackCard()}
  ${installCard()}

@@ -1,4 +1,7 @@
 # Registo de alterações
+## 1.25 — 26/12/2026
+- "Vídeo e foto para rever": no iPhone, o botão abria logo a câmara. Agora o telemóvel pergunta se queres gravar, escolher das fotos ou escolher dos ficheiros. O esquema continua a ser o 1.
+
 ## 1.24 — 26/12/2026
 - Seis objetivos novos: glúteos mais fortes, pontapés mais altos, golpes mais fortes, defesa e contra-ataque, ritmo de combate e ganhar músculo. Ao todo são 13, em 3 grupos.
 - Dá para escolher até 5 objetivos. Os 3 primeiros mantêm o peso que tinham; o 4.º e o 5.º contam pouco. A partir de 4, a app avisa que o foco se divide.
