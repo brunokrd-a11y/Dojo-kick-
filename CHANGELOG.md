@@ -1,4 +1,13 @@
 # Registo de alterações
+## 1.31 — 27/12/2026
+- Um só plano: o plano de melhoria deixa de estar à parte. "O teu plano" (Registo) mostra os próximos 7 dias, cada um com o motivo, e os pontos a melhorar dos testes e da postura. Sai o botão "Treinar o plano": esses exercícios vêm agora nos treinos de cada dia. Os treinos já registados ficam.
+- Kickboxing e condição: primeiro a técnica, com a exigência de sempre, e no fim um bloco para os pontos a melhorar (cerca de um quarto do tempo, de 3 a 12 minutos). O treino não fica mais longo. Força e mobilidade continuam a dar prioridade a esses exercícios.
+- O bloco começa pelo ponto que leva menos vezes nessa semana. Nos dias de mobilidade, começa-se pelo lado mais curto do tornozelo, com mais 1 série.
+- "Porquê este treino", para hoje e para o treino seguinte: objetivos, dias sem treinar, rotação dos focos, recuperação, valores dos testes e da postura com a próxima meta, e a fase até ao exame.
+- A previsão conta com os treinos sugeridos até lá como feitos.
+- Recuperação: sem força no bloco na véspera e no dia a seguir a um treino de força, depois de um treino muito duro ou nas 2 semanas antes do exame; nesses dias o bloco é só de mobilidade, se a houver no plano. Com dor forte não há bloco. Os dias de mobilidade não levam força.
+- O treino "só 5 minutos" e os treinos seguidos ficam iguais. O esquema continua a ser o 1: o treino guardado ganha `pl` (exercícios dos pontos a melhorar que levou).
+
 ## 1.30 — 26/12/2026
 - Treinos de kickboxing e de condição mais exigentes. Até aqui o nível só mudava a duração dos rounds: as técnicas eram as mesmas para toda a gente.
 - Três níveis de exigência: Base (como antes), Exigente e Muito exigente. Nos dois últimos, o 1.º round consolida a base em movimento (com 3 rounds ou menos, a base fica no aquecimento), os seguintes são combinações e o último alterna ritmo técnico com esforço a fundo.

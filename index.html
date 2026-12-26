@@ -244,8 +244,8 @@ const mobList=kit=>MOBX.filter(x=>canDo(x,kit));
 function buildMobility(mins,level,kit=KITALL){
  const total=Math.round(mins*60),prep=5,warm=mins<=5?30:60,cool=30,H=30,T=10;
  const steps=[{kind:'prep',secs:prep,label:'Prepara-te',cue:'Respira devagar. Sem dor: só tensão confortável.',img:'calm'},WALK(warm)];
- let avail=total-prep-warm-cool;const pick=[...new Set([...prioEx('mob'),...goalEx('mob')])].filter(x=>canDo(x,kit)),list=[...pick,...rot(mobList(kit),Math.floor((BDAY?+BDAY:Date.now())/864e5)).filter(x=>!pick.includes(x))];let i=0,k=0;
- while(avail>=H+T||k<2){const id=list[i%list.length];i++;const e=EX[id],u=UNI[id];/* 2 × 30 s por lado, como diz a ficha; nunca só um lado */for(let s=1;s<=(u&&mins>5?4:2);s++){if(avail<(u&&s%2?2*H+T:H)&&k>=2)break;k++;steps.push(wstep('work',H,e.n+(u?(s%2?' · lado direito':' · lado esquerdo'):''),e.rx+' · '+e.c[1],id,{ex:id,set:u?Math.ceil(s/2):s,sets:u&&mins<=5?1:2,round:k}));avail-=H;if(avail>=T+H){steps.push(wstep('rest',T,'Muda de posição','',id));avail-=T}}}
+ let avail=total-prep-warm-cool;const PLN=planoOf(kit),pick=[...new Set([...prioEx('mob'),...goalEx('mob')])].filter(x=>canDo(x,kit)),list=[...pick,...rot(mobList(kit),Math.floor((BDAY?+BDAY:Date.now())/864e5)).filter(x=>!pick.includes(x))];let i=0,k=0;
+ while(avail>=H+T||k<2){const id=list[i%list.length];i++;const e=EX[id],u=UNI[id];/* 2 × 30 s por lado, como diz a ficha; nunca só um lado. Se os testes mostram um lado mais curto, começa por ele e leva mais 1 série */const L=u&&plLado(PLN,id),D=L==='esquerdo'?['direito','esquerdo']:['esquerdo','direito'],N=u&&mins>5?4:2,X=L&&id==='calfWall'&&N===4?1:0;for(let s=1;s<=N+X;s++){if(avail<(u&&s%2&&s<=N?2*H+T:H)&&k>=2)break;k++;steps.push(wstep('work',H,e.n+(u?' · lado '+D[s%2]:''),e.rx+' · '+e.c[1],id,{ex:id,set:u?Math.ceil(s/2):s,sets:u&&mins<=5?1:2+X,round:k}));avail-=H;if(avail>=T+H){steps.push(wstep('rest',T,'Muda de posição','',id));avail-=T}}}
  if(steps.at(-1).kind==='rest')steps.pop();
  steps.forEach(s=>{if(s.kind==='work')s.rounds=k});
  steps.push(wstep('cool',total-sumSecs(steps),'Respiração e relaxamento','Inspira 4 s, expira 6 s; relaxa a mandíbula.','calm'));return steps}
@@ -412,7 +412,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},exig:0,testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.30',AKEY=KEY+'.auto';
+const APPV='1.31',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -950,14 +950,14 @@ const GOALS=[
   ci:['Em atletas de desportos de combate, os intervalos intensos melhoraram o fôlego e a potência em esforços repetidos.','Evidência boa',[['Yue 2025',40415789],['Vasconcelos 2020',31904713]]]}],
  ['forca','Força',{forca:1},{g:'forca',d:'Mais treinos de força, de corpo inteiro. Ao fim de umas semanas a registar os pesos, os exercícios principais passam a 5 a 8 repetições, com a carga calculada a partir do que levantas.',
   ci:['A força máxima sobe mais com cargas pesadas, 2 a 3 séries e pelo menos 2 treinos por semana. As cargas médias também a fazem subir.','Evidência boa',[['ACSM 2026',41843416],['Lopez 2021',33433148]]]}],
- ['gluteos','Glúteos mais fortes',{forca:1},{g:'forca',d:'Mais treinos de força, com ponte, afundos e peso morto à frente, conforme o material. Entra no plano de melhoria com o teste “Ponte numa perna”.',ex:['bridge','deadlift','bridge1','lunge','lungeBw','rdlDb','rdl'],kw:['gl15','gl30','fInf'],
+ ['gluteos','Glúteos mais fortes',{forca:1},{g:'forca',d:'Mais treinos de força, com ponte, afundos e peso morto à frente, conforme o material. Entra no teu plano com o teste “Ponte numa perna”.',ex:['bridge','deadlift','bridge1','lunge','lungeBw','rdlDb','rdl'],kw:['gl15','gl30','fInf'],
   ci:['O treino de força faz crescer os glúteos (11 estudos). Numa comparação com 34 pessoas, ponte com carga e agachamento deram ganhos parecidos. Reforçar esta zona não mudou a posição da bacia nos estudos: por isso é um objetivo de força, separado da postura.','Evidência boa para os glúteos, sem efeito provado na postura da bacia',[['Krause Neto 2025',40276368],['Plotkin 2023',37877099],['Warneke 2024',38834878]]]}],
  ['massa','Ganhar músculo',{forca:1.3},{g:'forca',d:'É o objetivo que mais puxa por treinos de força. Cada série acaba mais perto do limite.',kw:['f45','f30','pc30','ht30','el30'],dica:'Para ganhar músculo, acaba quando só conseguias fazer mais 1 ou 2.',
   ci:['Mais séries por músculo por semana dão mais crescimento, e parar mais perto do limite também parece ajudar. Não é preciso falhar a última repetição. A alimentação também conta e a app não a acompanha.','Evidência boa para as séries, menos certa para o limite',[['Schoenfeld 2017',27433992],['Robinson 2024',38970765],['Refalo 2023',36334240]]]}],
  ['defin','Definição e peso',{forca:.7,cond:.7},{g:'forca',d:'Divide-se entre força e condição física.'}],
  ['resist','Resistência e cardio',{cond:1},{g:'corpo',d:'Mais condição física.'}],
  ['flex','Flexibilidade',{mob:1},{g:'corpo',d:'Mais treinos de mobilidade e flexibilidade.'}],
- ['postura','Postura',{forca:.7,mob:.5},{g:'corpo',d:'Força para as costas e o pescoço, com remadas à frente, e mobilidade para acompanhar. No plano de melhoria, cabeça e parte de cima das costas passam à frente.',ex:['row','rowDb','reverseFly','chinTuck','wallAngel'],kw:['fSup','mo10b'],
+ ['postura','Postura',{forca:.7,mob:.5},{g:'corpo',d:'Força para as costas e o pescoço, com remadas à frente, e mobilidade para acompanhar. No teu plano, cabeça e parte de cima das costas passam à frente.',ex:['row','rowDb','reverseFly','chinTuck','wallAngel'],kw:['fSup','mo10b'],
   ci:['Reforçar os músculos melhorou a postura do pescoço e da parte de cima das costas; só alongar não a mudou. Não está provado que a postura cause dor.','Evidência moderada',[['Warneke 2024',38834878],['Swain 2020',31451200]]]}]];
 const GGR=[['kick','Kickboxing'],['forca','Força e corpo'],['corpo','Resistência e mobilidade']],GMAX=5;
 /* peso pela ordem de importância. Os 3 primeiros mantêm o peso de sempre; o 4.º e o 5.º somados valem menos do que o 3.º */
@@ -1046,19 +1046,19 @@ function comboSheet(sh){const r=needRest(),c=buildCombo(sh.f,sh.m),opt=i=>`<h3>$
 function prevOf(sh){
  if(sh.k==='les'){const l=lesBy(sh.id);return {t:`Aula ${lesNo(l)}: ${l.n}`,d:sh.s?'Versão curta. ':'Versão completa. ',steps:buildLesson(l.id,sh.s),go:lesToday().no?'':`data-act="lesGo" data-v="${l.id}"${sh.s?' data-s="1"':''}`}}
  if(sh.k==='combo')return {t:sh.f.map(f=>FOCUSNAME[f]).join(' + '),d:'',steps:buildCombo(sh.f,sh.m).steps,go:'data-act="coGo"',parts:sh.f.map(f=>FOCUSNAME[f])};
- if(sh.k==='seg'){const n=nextTraining();if(!n)return null;BDAY=parse(n.r.date);try{return {t:nextWhen(n)+': '+FOCUSNAME[n.r.focus],d:'É a previsão de hoje: pode mudar com o que registares até lá. ',steps:buildWorkout(n.r.mins,n.r.focus,S.profile.level,statusOf,kitOn(n.r.date)),go:''}}finally{BDAY=null}}
- return {t:FOCUSNAME[curFocus()],d:'',steps:buildWorkout(curMins(),curFocus(),curLevel(),statusOf),go:'data-act="startWorkout"'}}
+ if(sh.k==='seg'){const n=nextTraining();if(!n)return null;return naData(n.r.date,()=>({t:nextWhen(n)+': '+FOCUSNAME[n.r.focus],d:'É a previsão de hoje: pode mudar com o que registares até lá. ',steps:dayWorkout(n.r.mins,n.r.focus,S.profile.level,kitOn(n.r.date)),plano:1,go:''}))}
+ return {t:FOCUSNAME[curFocus()],d:'',steps:dayWorkout(curMins(),curFocus()),plano:1,go:'data-act="startWorkout"'}}
 /* junta as séries e os rounds repetidos do mesmo exercício, por parte do treino */
 function prevGroups(steps){const out=[];let g=null,part=0;
  for(const s of steps){if(s.kind==='rest'&&/^Agora: /.test(s.label)){part++;g=null;continue}if(s.kind==='prep'||s.kind==='rest')continue;
   if(!g||g.kind!==s.kind)out.push(g={kind:s.kind,part,items:[]});
   const label=s.label.replace(/ · lado (direito|esquerdo)$/,''),x=g.items.find(i=>i.label===label&&i.img===s.img);
-  if(x){x.secs.push(s.secs);if(s.label!==label)x.side=1}else g.items.push({label,img:s.img,ex:s.ex,cue:s.kind==='work'&&s.ex&&EX[s.ex]?rxOf(s.ex)+' · '+EX[s.ex].c[0]:s.cue||'',set:s.set,side:s.label!==label,kind:s.kind,secs:[s.secs]})}
+  if(x){x.secs.push(s.secs);if(s.label!==label)x.side=1}else g.items.push({label,img:s.img,ex:s.ex,cue:s.pl?s.cue.replace(/ Toca em Feito.*$/,''):s.kind==='work'&&s.ex&&EX[s.ex]?rxOf(s.ex)+' · '+EX[s.ex].c[0]:s.cue||'',set:s.set,side:s.label!==label,kind:s.kind,secs:[s.secs]})}
  return out}
 function prevTime(x){const n=x.secs.length;if(n===1)return mmss(x.secs[0]);return x.secs.every(v=>v===x.secs[0])?`${n} × ${mmss(x.secs[0])}`:`${n} × (${mmss(x.secs.reduce((a,v)=>a+v,0))})`}
 function prevSheet(sh){const p=prevOf(sh);if(!p)return '';const G=prevGroups(p.steps),nw=new Set(G.filter(g=>g.kind==='work').flatMap(g=>g.items.map(i=>i.label))).size;let last=-1;
  return `<div class="modal"><div id="prev"><h2>${esc(p.t)}</h2><p class="mu sm">${esc(p.d)}${Math.round(sumSecs(p.steps)/60)} min${prepTxt(p.steps)} · ${nw} ${nw===1?'exercício':'exercícios'}. Toca num exercício para ver como se faz. O treino não começa.</p>
- ${G.map(g=>{const h=p.parts&&g.part!==last?`<h2 style="margin-top:18px">${g.part+1}.º treino: ${esc(p.parts[g.part])}</h2>`:'';last=g.part;return h+`<h3>${({warm:'Aquecimento',work:'Treino',cool:'Retorno à calma'})[g.kind]}</h3>`+g.items.map(x=>`<div class="step"><span class="tn" ${x.img?`data-act="tech" data-v="${esc(x.ex||x.img)}" data-l="${x.ex?'':esc(x.label)}" data-c="${x.ex?'':esc(x.cue)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(x.img,true)}</i><span class="k-${x.kind}">${esc(x.label)}${x.img?' <span class="mu">ⓘ</span>':''}<br><span class="mu sm">${esc(x.cue)}</span></span></span><span class="mu" style="white-space:nowrap">${prevTime(x)}</span></div>`).join('')}).join('')}
+ ${G.map(g=>{const h=p.plano&&g.part!==last&&g.part?`<h2 style="margin-top:18px">Os teus pontos a melhorar</h2>`:p.parts&&g.part!==last?`<h2 style="margin-top:18px">${g.part+1}.º treino: ${esc(p.parts[g.part])}</h2>`:'';last=g.part;return h+`<h3>${({warm:'Aquecimento',work:'Treino',cool:'Retorno à calma'})[g.kind]}</h3>`+g.items.map(x=>`<div class="step"><span class="tn" ${x.img?`data-act="tech" data-v="${esc(x.ex||x.img)}" data-l="${x.ex?'':esc(x.label)}" data-c="${x.ex?'':esc(x.cue)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(x.img,true)}</i><span class="k-${x.kind}">${esc(x.label)}${x.img?' <span class="mu">ⓘ</span>':''}<br><span class="mu sm">${esc(x.cue)}</span></span></span><span class="mu" style="white-space:nowrap">${prevTime(x)}</span></div>`).join('')}).join('')}
  <div class="row" style="margin-top:14px"><button class="grow" data-act="sheetClose">${sh.back?'Voltar':'Fechar'}</button>${p.go?`<button class="pri grow" ${p.go}>▶ Começar</button>`:''}</div></div></div>`}
 function goalsCard(){if(goalsMode())return '';return `<div class="card" id="goalsOn"><h2>Define os teus objetivos</h2><p class="mu sm">Escolhe até ${GMAX} objetivos e quanto tempo tens em cada dia. A app passa a escolher o treino de cada dia com base nisso, nos teus testes e no teu registo.</p><button class="pri" data-act="goalsEdit">Definir objetivos</button></div>`}
 function testDueCard(){if(!testsDue())return '';const lt=(S.tests||[]).slice(-1)[0];return `<div class="card warn" id="testDue"><h2>Está na hora dos testes</h2><p class="mu sm">${lt?`Os últimos foram há ${daysAgo(lt.date)} dias.`:'Ainda não fizeste os testes de evolução.'} Demoram cerca de 15 minutos e incluem a foto para a avaliação postural.</p><div class="row"><button class="pri grow" data-act="tests">Fazer agora</button><button class="grow" data-act="testSnooze">Daqui a 3 dias</button></div></div>`}
@@ -1092,21 +1092,22 @@ function planDay(off){const date=addDays(today(),off),g=parse(date).getDay();
  if(goalsMode()){let ss=S.sessions;if(off&&!activeDays(ss).has(today())){const r=recommend(0);if(!r.rest&&!r.tests)ss=[...ss,{date:today(),minutes:r.mins,cat:focusCat(r.focus),title:FOCUSNAME[r.focus]}]}return {date,...recommend(off,ss)}}
  const focus=dayFocus(parse(date)),c=focusCat(focus),l=S.sessions.filter(x=>sesCat(x)===c&&x.date<date).map(x=>x.date).sort().pop(),d=l?Math.round((parse(date)-parse(l))/864e5):0;
  return {date,focus,mins:legacyMins(g),why:[`É o treino de ${DAYN[g].toLowerCase()} no teu plano semanal.`,...(d>1?[`O último de ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]} foi ${d} dias antes.`]:[])]}}
-function whyPlan(r,focus){const c=focusCat(focus),F=planPhase(S,r&&r.date),sc=F&&F.k==='afinar'&&c!=='mob'?CIENCIA.afinar:r&&r.rec?CIENCIA.rec:CIENCIA[c],nb=nextBelt(S.profile.belt);
- return `<div class="why sm"><b>Porquê este treino</b>${r&&r.why&&r.why.length?`<h4>Para ti, agora</h4><ul>${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${goalWhy(r,focus)}${testWhy(r,focus)}${exigWhy(r,focus)}
- <h4>No plano maior</h4><p>${F?`Fase de ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}, rumo ao cinto ${esc(beltName(nb).toLowerCase())}. ${esc(PAPEL[c][F.k])}`:esc(PAPEL[c].base)+(nb?' Indica a data do último exame no separador Cinto para a app o situar no caminho até ao próximo cinto.':'')}</p>
- ${kitWhy(kitOn(r&&r.date||today()),c)}<h4>O que diz a ciência</h4><p>${esc(sc[0])} <span class="mu">${esc(sc[1])}: ${sc[2].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}.</span></p></div>`}
-function nextTraining(){for(let o=1;o<=7;o++){const r=planDay(o);if(!r.rest)return {o,r}}return null}
+const whyPlan=(r,focus)=>naData(r&&r.date||today(),()=>whyCorpo(r,focus));
+function whyCorpo(r,focus){const c=focusCat(focus),F=planPhase(S,r&&r.date),sc=F&&F.k==='afinar'&&c!=='mob'?CIENCIA.afinar:r&&r.rec?CIENCIA.rec:CIENCIA[c],nb=nextBelt(S.profile.belt);
+ return `<div class="why sm"><b>Porquê este treino</b><h4>Porque calhou este</h4><ul>${porques(r,focus).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${goalWhy(r,focus)}${plWhy(r,focus)}${testWhy(r,focus)}${exigWhy(r,focus)}
+ <h4>Em que fase estás</h4><p>${F?`Fase de ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}, rumo ao cinto ${esc(beltName(nb).toLowerCase())}. ${esc(PAPEL[c][F.k])}`:esc(PAPEL[c].base)+(nb?' Indica a data do último exame no separador Cinto para a app o situar no caminho até ao próximo cinto.':'')}</p>
+ ${kitWhy(kitOn(r&&r.date||today()),c)}<h4>O que diz a ciência</h4><p>${esc(sc[0])} <span class="mu">${esc(sc[1])}: ${sc[2].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}.</span></p><button class="wide" data-act="planoOpen" style="margin-top:10px">Ver o plano dos próximos dias</button></div>`}
+function nextTraining(){const w=semana(),o=w.findIndex((x,i)=>i&&!x.r.rest);return o<0?null:{o,...w[o]}}
 const nextWhen=n=>n.o===1?'Amanhã':DAYN[parse(n.r.date).getDay()];
 const nextTitle=n=>`${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}, ${n.r.mins} min`;
-function nextRow(){const n=nextTraining();if(!n)return '';return `<button class="linha" id="nextUp" data-act="nextOpen"><i class="thumb" style="width:46px;height:46px">${figSVG((CATS.find(c=>c[0]===focusCat(n.r.focus))||CATS[0])[2],true)}</i><span class="grow"><span class="mu sm">${n.o>1?'Amanhã é descanso. Próximo treino':'A seguir'}</span><br><b>${nextTitle(n)}</b></span><span class="mu" aria-hidden="true">›</span></button>`}
+function nextRow(){const n=nextTraining();if(!n)return '';return `<button class="linha" id="nextUp" data-act="nextOpen"><i class="thumb" style="width:46px;height:46px">${figSVG((CATS.find(c=>c[0]===focusCat(n.r.focus))||CATS[0])[2],true)}</i><span class="grow"><span class="mu sm">${n.o>1?'Amanhã é descanso. Próximo treino':'A seguir'}</span><br><b>${nextTitle(n)}</b><br><span class="mu sm">${esc(porqueCurto(n))}</span></span><span class="mu" aria-hidden="true">›</span></button>`}
 function exigNext(n){const o=BDAY;BDAY=parse(n.r.date);try{return exigBox()}finally{BDAY=o}}
-function nextSheet(){const n=nextTraining();if(!n)return '';return `<div class="modal"><div id="nextSh"><div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextTitle(n)}</h2>${kitBtn(n.r.date)}${exigFoco(n.r.focus)?exigNext(n):''}<button class="wide" data-act="prevOpen" data-v="seg">Ver os exercícios</button>${whyPlan(n.r,n.r.focus)}<button class="ghost wide" data-act="sheetClose" style="margin-top:12px">Fechar</button></div></div>`}
+function nextSheet(){const n=nextTraining();if(!n)return '';return `<div class="modal"><div id="nextSh"><div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextTitle(n)}</h2>${plLinha(n.r.mins,n.r.focus,n.r.date)}${kitBtn(n.r.date)}${exigFoco(n.r.focus)?exigNext(n):''}<button class="wide" data-act="prevOpen" data-v="seg">Ver os exercícios</button>${whyPlan(n.r,n.r.focus)}<button class="ghost wide" data-act="sheetClose" style="margin-top:12px">Fechar</button></div></div>`}
 const mesAno=d=>parse(d).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
 function planCard(){const F=planPhase(S),nb=nextBelt(S.profile.belt);if(!nb)return '';
  if(!F)return '';
  const i=FASES.findIndex(x=>x[0]===F.k),T=F.T;
- return `<div class="card" id="plan"><h2>O teu plano maior: cinto ${esc(beltName(nb).toLowerCase())}</h2><div class="fases">${FASES.map((f,j)=>`<div class="${j<i?'past':j===i?'now':''}"><i></i><span>${esc(f[1])}</span></div>`).join('')}</div>
+ return `<div class="card" id="plan"><h2>O teu plano até ao cinto ${esc(beltName(nb).toLowerCase())}</h2><div class="fases">${FASES.map((f,j)=>`<div class="${j<i?'past':j===i?'now':''}"><i></i><span>${esc(f[1])}</span></div>`).join('')}</div>
  <p class="sm"><b>Agora: ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}.</b> ${esc(F.d)}</p>
  <p class="mu sm">${T.ready?'Já tens o tempo e as aulas mínimas. Fala com o teu treinador e marca a data do exame em cima, nesta página.':T.fix?`Exame marcado para ${fmt(T.date)}.`:`Exame possível por volta de ${mesAno(T.date)}, ${T.guess?'a contar com 2 aulas na escola por semana':'ao ritmo das aulas que registaste nas últimas 4 semanas'}.${T.two?` Com 2 aulas por semana seria em ${mesAno(T.two)}.`:''} ${F.k==='exame'?'':'Até lá, base e construção alternam de 4 em 4 semanas. '}Se já souberes a data do exame, marca-a em cima, nesta página.`}</p>
  <details class="sm"><summary>Em que se baseia</summary><p class="mu">Variar a carga ao longo do tempo deu mais força máxima do que treinar sempre igual numa revisão (<a href="${PM(35044672)}" target="_blank" rel="noopener noreferrer">Moesgaard 2022</a>), mas a da ACSM não viu um efeito consistente (<a href="${PM(41843416)}" target="_blank" rel="noopener noreferrer">ACSM 2026</a>). Aliviar nas últimas 2 semanas melhora o desempenho (<a href="${PM(17762369)}" target="_blank" rel="noopener noreferrer">Bosquet 2007</a>). O nome e a duração das fases são uma escolha da app, não vêm de um estudo com exames de cinto. O teu treinador conhece-te melhor.</p></details></div>`}
@@ -1120,17 +1121,17 @@ function vToday(){
  return `<h1>Hoje</h1>${welcomeCard()}${alertCard(!!alt)}${alt||(n?heroDone(n):heroDay(rec,done))}${isNewUser()?'':(n&&!alt?'':nextRow())+weekCard()+kpis()}
  <p class="mu sm">Se sentires dor aguda, para. Isto não substitui o teu treinador nem avaliação médica.</p>`}
 const whyDet=(r,f)=>`<details class="sm" style="margin-top:14px"><summary>Porquê este treino</summary>${whyPlan(r,f)}</details>`;
-function dayInfo(){const mins=curMins(),focus=curFocus(),works=buildWorkout(mins,focus,curLevel(),statusOf).filter(s=>s.kind==='work'),nEx=new Set(works.map(w=>w.ex)).size;
- return {mins,focus,img:works[0]?works[0].img:'guard',t:`${mins} min · ${works[0]&&works[0].set?`${nEx} exercícios`:focus==='mobilidade'?plural(nEx,'posição','posições'):`${plural(works.length,'round','rounds')} de ${mmss(works[0]?.secs||0)}`} · nível ${curLevel()}/5${exigFoco(focus)&&exigOf().n>1?' · '+EXG[exigOf().n].toLowerCase():''}`}}
+function dayInfo(){const mins=curMins(),focus=curFocus(),todos=dayWorkout(mins,focus).filter(s=>s.kind==='work'),works=todos.filter(s=>!s.pl),nPl=new Set(todos.filter(s=>s.pl).map(s=>s.ex)).size,nEx=new Set(works.map(w=>w.ex)).size;
+ return {mins,focus,img:works[0]?works[0].img:'guard',t:`${mins} min · ${works[0]&&works[0].set?`${nEx} exercícios`:focus==='mobilidade'?plural(nEx,'posição','posições'):`${plural(works.length,'round','rounds')} de ${mmss(works[0]?.secs||0)}`}${nPl?` + bloco de ${plural(nPl,'exercício','exercícios')}`:''} · nível ${curLevel()}/5${exigFoco(focus)&&exigOf().n>1?' · '+EXG[exigOf().n].toLowerCase():''}`}}
 function heroDay(rec,done){const p=S.profile,D=dayInfo(),r=!ui.focus&&ui.mins==null?planDay(0):null,isLong=!goalsMode()&&new Date().getDay()===p.longDay,kit=kitOn(today());
  return `<div class="hero"><div class="coach">${esc(coachLine(S))}</div>
- <div class="htop" style="margin:12px 0"><div><span class="mu sm">${rec&&rec.rest?'Dia de descanso':isLong?'Treino longo de hoje':'Treino de hoje'}</span><h2>${esc(FOCUSNAME[D.focus])}</h2><span class="mu sm">${D.t}${kitFull(kit)?'':' · '+esc(kitName(kit))}</span></div><div class="fig">${figAnim(D.img)}</div></div>
+ <div class="htop" style="margin:12px 0"><div><span class="mu sm">${rec&&rec.rest?'Dia de descanso':isLong?'Treino longo de hoje':'Treino de hoje'}</span><h2>${esc(FOCUSNAME[D.focus])}</h2><span class="mu sm">${D.t}${kitFull(kit)?'':' · '+esc(kitName(kit))}</span></div><div class="fig">${figAnim(D.img)}</div></div>${plLinha(D.mins,D.focus)}
  <button class="pri big wide" data-act="startWorkout">▶ Começar treino</button>
  <div class="tri"><button data-act="prevOpen" data-v="dia">Exercícios</button><button data-act="adjOpen">Ajustar</button>${!done&&D.mins>5&&!(rec&&rec.rest)?'<button data-act="quick5">Só 5 min</button>':''}</div>
  ${whyDet(r,D.focus)}</div>`}
 /* já treinou hoje: o destaque passa para o próximo treino */
 function heroDone(n){return `<div class="hero" id="heroDone"><div class="coach">${esc(coachLine(S))}</div>
- <div class="htop" style="margin:12px 0"><div><span class="mu sm">${n.o>1?'Amanhã é descanso. Próximo treino':'Próximo treino'}</span><h2>${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}</h2><span class="mu sm">${n.r.mins} min</span></div><div class="fig">${figAnim((CATS.find(c=>c[0]===focusCat(n.r.focus))||CATS[0])[2])}</div></div>
+ <div class="htop" style="margin:12px 0"><div><span class="mu sm">${n.o>1?'Amanhã é descanso. Próximo treino':'Próximo treino'}</span><h2>${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}</h2><span class="mu sm">${n.r.mins} min</span></div><div class="fig">${figAnim((CATS.find(c=>c[0]===focusCat(n.r.focus))||CATS[0])[2])}</div></div>${plLinha(n.r.mins,n.r.focus,n.r.date)}
  <div class="tri"><button data-act="prevOpen" data-v="seg">Ver os exercícios</button><button data-act="adjOpen">Treinar mais hoje</button></div>
  ${whyDet(n.r,n.r.focus)}</div>`}
 function adjSheet(){const D=dayInfo(),{mins,focus}=D,mud=ui.focus||ui.mins!=null||ui.energy,ch=(on,a,v,l)=>`<button class="chip ${on?'on':''}" data-act="${a}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
@@ -1736,15 +1737,15 @@ const CATN={kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição f
 const eLista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
 function testLine(f){const x=f.x,t=testDef(f.k);return `${t[1]}: ${x.st==='pior'?'piorou':x.st==='talvez'?'desceu e falta confirmar':'não mudou o suficiente'} (${tVal(f.k,x.ref.v)} a ${dm(x.ref.date)}, ${tVal(f.k,x.l.v)} a ${dm(x.l.date)}).`}
 /* na justificação do treino: só diz que mudou o que mudou mesmo */
-function testWhy(r,focus){const c=focusCat(focus),F=testFlags(c),P=planoOf(),pf=P?P.now.filter(x=>x.ex.some(e=>plCat(e.id)===c)||x.a.cat===c):[],swap=r&&r.semTestes&&r.semTestes!==r.cat&&r.cat===c;if(!F.length&&!swap&&!pf.length)return '';
- let ex=[];if((F.length||pf.length)&&(c==='forca'||c==='mob')){const d=r&&r.date,old=BDAY;if(d)BDAY=parse(d);try{const st=buildWorkout(r?r.mins:curMins(),focus,curLevel(),statusOf,kitOn(d||today())),pk=prioEx(c);ex=[...new Set(st.filter(s=>s.kind==='work'&&pk.includes(s.ex)).map(s=>EX[s.ex].n.toLowerCase()))]}finally{BDAY=old}}
+function testWhy(r,focus){const c=focusCat(focus),F=testFlags(c),swap=r&&r.semTestes&&r.semTestes!==r.cat&&r.cat===c;if(!F.length&&!swap)return '';
+ let ex=[];if(F.length&&(c==='forca'||c==='mob')){const d=r&&r.date,old=BDAY;if(d)BDAY=parse(d);try{const st=buildWorkout(r?r.mins:curMins(),focus,curLevel(),statusOf,kitOn(d||today())),pk=prioEx(c);ex=[...new Set(st.filter(s=>s.kind==='work'&&pk.includes(s.ex)).map(s=>EX[s.ex].n.toLowerCase()))]}finally{BDAY=old}}
  const out=[];if(swap)out.push(`Sem os teus testes, a sugestão seria ${CATN[r.semTestes]}.`);if(ex.length)out.push(`Por isso o treino dá prioridade a: ${eLista(ex)}.`);
- if(!out.length)return '';return `<h4>Pelos teus testes</h4><ul>${F.slice(0,3).map(f=>`<li>${esc(testLine(f))}</li>`).join('')}${pf.map(x=>`<li>Está no teu plano de melhoria: ${esc(x.a.n.toLowerCase())}.</li>`).join('')}</ul><p>${esc(out.join(' '))}</p>`}
+ if(!out.length)return '';return `<h4>Pelos teus testes</h4><ul>${F.slice(0,3).map(f=>`<li>${esc(testLine(f))}</li>`).join('')}</ul><p>${esc(out.join(' '))}</p>`}
 function testEffects(){const L=[];for(const c in TCAT){const F=testFlags(c);if(!F.length)continue;const e=testPick(c).map(x=>EX[x].n.toLowerCase()),a=[];
   if(goalsMode())a.push(`${CATN[c]} sobe na escolha do treino do dia`);if(e.length)a.push(`${c==='forca'?'nos treinos de força':'na mobilidade'} ${e.length>1?'têm':'tem'} prioridade: ${eLista(e)}, se houver tempo e material`);
   if(a.length)L.push(`<li><b>${esc(F.map(f=>testDef(f.k)[1]).join(', '))}</b>: ${esc(a.join('; '))}.</li>`)}
- const any=TLIST.some(t=>(testTrend(t[0])||{n:0}).n>1);if(!any)return '<p class="mu sm">A partir do segundo valor de cada teste, a app compara-os e ajusta os treinos. O primeiro valor já conta para o plano de melhoria.</p>';
- return `<h3>O que isto muda nos treinos</h3>${L.length?`<ul class="sm" style="margin:0;padding-left:18px">${L.join('')}</ul>`:'<p class="sm">Nenhum teste recente parou ou desceu. O plano de melhoria, em cima, usa os valores em si.</p>'}${goalsMode()?'':'<p class="mu sm">Se definires objetivos em Hoje, os testes passam também a pesar na escolha do treino do dia.</p>'}`}
+ const any=TLIST.some(t=>(testTrend(t[0])||{n:0}).n>1);if(!any)return '<p class="mu sm">A partir do segundo valor de cada teste, a app compara-os e ajusta os treinos. O primeiro valor já conta para o teu plano.</p>';
+ return `<h3>O que isto muda nos treinos</h3>${L.length?`<ul class="sm" style="margin:0;padding-left:18px">${L.join('')}</ul>`:'<p class="sm">Nenhum teste recente parou ou desceu. O teu plano, em cima, usa os valores em si.</p>'}${goalsMode()?'':'<p class="mu sm">Se definires objetivos em Hoje, os testes passam também a pesar na escolha do treino do dia.</p>'}`}
 /* linha pequena, sem eixos: os valores estão ao lado */
 function testSpark(k){const D=testDays(k),W=72,H=28;if(D.length<2)return `<svg width="${W}" height="${H}" aria-hidden="true"><circle cx="${W-6}" cy="${H/2}" r="4" fill="var(--acc)"/></svg>`;
  const t0=+parse(D[0].date),t1=+parse(D[D.length-1].date),v=D.map(x=>x.v),a=Math.min(...v),b=Math.max(...v),X=x=>6+(parse(x.date)-t0)/(t1-t0)*(W-12),Y=x=>b===a?H/2:H-6-(x.v-a)/(b-a)*(H-12),l=D[D.length-1];
@@ -1778,7 +1779,7 @@ function testsCard(){const L=S.tests||[],has=TLIST.filter(t=>testAll(t[0]).lengt
  <button class="pri wide" data-act="tests" style="margin-top:12px">${L.length?'Registar testes':'Fazer os primeiros testes'}</button>
  <details class="sm" style="margin-top:12px"><summary>Como a app decide</summary><p class="mu">Só conta como melhoria ou descida uma diferença maior do que a margem de cada teste. Uma primeira descida fica por confirmar. Se um teste não melhora em 3 semanas ou mais, ou desce, a app dá prioridade aos exercícios ligados a ele. Valores com mais de 8 semanas deixam de contar.</p><p class="mu">Uma revisão de 8 estudos sugere que variar os exercícios de forma planeada ajuda, mas trocá-los demasiado pode prejudicar (<a href="${PM(35438660)}" target="_blank" rel="noopener noreferrer">Kassiano 2022</a>). As regras do ajuste, as 3 e as 8 semanas são escolhas da app, não vêm de um estudo.</p></details></div>`}
 
-/* ====== v1.23: plano de melhoria. Lê os testes e a postura, cruza com os objetivos e dá exercícios e etapas ======
+/* ====== v1.23: pontos a melhorar. Lê os testes e a postura, cruza com os objetivos e dá exercícios e etapas ======
    Nada disto fica guardado: calcula-se sempre a partir dos registos. Os patamares, os pesos dos objetivos e a dose são escolhas da app;
    os estudos sustentam o tipo de exercício. Só contam valores com 8 semanas ou menos. */
 const PLV=[['Bem','#4caf50'],['A melhorar','#ffb300'],['Ponto fraco','#ff8a50']],PLJ=56;
@@ -1864,42 +1865,30 @@ const plCat=id=>id==='rope'?'cond':MOBX.includes(id)?'mob':'forca';
 function planoEx(c,P=planoOf()){return !P||(P.dores&&c==='cond')?[]:[...new Set(P.now.flatMap(x=>x.ex).map(x=>x.id).filter(id=>plCat(id)===c))]}
 const planoBonus=(c,P)=>!P||(P.dores&&c==='cond')?0:P.now.reduce((s,x,i)=>s+(x.a.cat===c&&x.a.id!=='alinhar'?[.75,.4][i]:0),0);
 const prioEx=c=>[...new Set([...testPick(c),...planoEx(c)])];
+const plLado=(P,id)=>{const x=P&&P.now.find(y=>y.r.lado&&y.ex.some(e=>e.id===id));return x?x.r.lado:''};
 const plDose=(P,id)=>{const x=P&&P.now.flatMap(y=>y.ex).find(y=>y.id===id);return x&&(x.n!==EX[id].n?x.n+', ':'')+x.dose};
-/* treino só com os exercícios da etapa atual */
-function buildPlano(mins,kit=kitOn(today())){const P=planoOf(kit);if(!P||!P.now.length)return null;const it=[];for(const x of P.now)for(const e of x.ex)if(!it.some(y=>y.id===e.id)&&!(P.dores&&plCat(e.id)==='cond'))it.push({...e,c:plCat(e.id),lado:x.r.lado});
- if(!it.length)return null;const total=mins*60,warm=mins<=10?60:120;let left=total-5-warm-30;
- const pw=x=>/por (perna|lado)/.test(x.dose)?60:40,cost=x=>x.c==='mob'?(UNI[x.id]?80:40):x.c==='cond'?120:pw(x)+60;let any=true;it.forEach(x=>x.s=0);
- for(let r=0;r<P.sets&&any;r++){any=false;for(const x of it)if((r<2||x.c!=='mob')&&(left>=cost(x)||(!r&&x===it[0]))){x.s++;left-=cost(x);any=true}}
- const st=[{kind:'prep',secs:5,label:'Prepara-te',cue:P.dores?'Pouco peso. Um desconforto ligeiro é aceitável; dor forte não.':'Sem dor. Para se alguma coisa doer.',img:'guard'},P.dores||it.every(x=>x.c==='mob')?WALK(warm):wstep('warm',warm,'Saltar à corda (leve)',EX.rope.c[0],'rope',{ex:'rope'})];
- const put=(x,s,lado)=>{const secs=x.c==='mob'?30:x.c==='cond'?60:pw(x),gap=x.c==='mob'?10:60;st.push(wstep('work',secs,x.n+(lado?' · lado '+lado:''),x.dose+' · '+EX[x.id].c[0]+(x.c==='forca'?' Toca em Feito quando acabares a série.':''),x.id,{ex:x.id,set:s,sets:x.s}));st.push(wstep('rest',gap,x.c==='mob'?'Muda de posição':'Descanso',x.c==='mob'?'':'Respira fundo e bebe água.',x.c==='mob'?x.id:'calm'))};
- for(const c of ['cond','forca','mob'])for(let s=1;s<=P.sets;s++)for(const x of it)if(x.c===c&&x.s>=s)for(const l of UNI[x.id]?(x.lado==='esquerdo'?['esquerdo','direito']:['direito','esquerdo']):[''])put(x,s,l);
- for(const x of it)if(x.id==='calfWall'&&x.lado&&x.s)put(x,x.s,x.lado);
- st.pop();st.push(wstep('cool',Math.max(30,Math.min(90,total-sumSecs(st))),'Respiração e relaxamento','Inspira 4 s, expira 6 s; relaxa a mandíbula.','calm'));
- const w=st.filter(s=>s.kind==='work');w.forEach((s,i)=>{s.round=i+1;s.rounds=w.length});return swapRope(st,kit)}
-const planoMins=()=>Math.max(10,Math.min(30,curMins()));
-const planoCat=st=>{const t={};for(const s of st)if(s.kind==='work'){const c=plCat(s.ex||'rope');t[c]=(t[c]||0)+s.secs}return Object.keys(t).sort((a,b)=>t[b]-t[a])[0]};
-function planoGo(){const st=buildPlano(planoMins());if(!st||needRest())return;ui.sheet=null;sheet();runSteps(st,{title:'Plano de melhoria · '+Math.round(sumSecs(st)/60)+' min',warn:0,level:curLevel(),cat:planoCat(st),onDone:()=>{}});R.meta.steps=st}
 /* objetivos cujo teste principal ainda não tem valor: sem ele não entram no plano */
 const plFalta=P=>P.falta.map(a=>{const o=a.t.length&&myGoals().find(o=>a.af[o.G[0]]===3&&o.G[3].ci&&!P.L.some(x=>x.a.af[o.G[0]]===3));return o?`<p class="sm">Para “${esc(o.G[1])}” entrar no plano, falta o teste “${esc(testDef(a.t[0])[1])}”.</p>`:''}).join('');
 const plTag=n=>`<b style="color:${PLV[n][1]};white-space:nowrap">${PLV[n][0]}</b>`;
 const plPorque=x=>[x.r.d,x.tr?testLine({k:x.tr.k,x:x.tr.x}):'',x.gs.length?`Conta para: ${eLista(x.gs)}.`:'',x.r.foto?'Só tens uma foto: tira outra para confirmar.':''].filter(Boolean).join(' ');
 const plExRow=e=>`<div class="step"><span class="tn" data-act="tech" data-v="${e.id}" data-l=""><i class="thumb" style="width:46px;height:46px">${figSVG(e.id,true)}</i><span><b class="k-work">${esc(e.n)}</b> <span class="mu">ⓘ</span><br><span class="mu sm">${esc(e.dose)}</span></span></span></div>`;
 function plAvisos(P){const r=needRest();return [r,P.dores?'Nos testes marcaste muitas dores no corpo. O plano fica com mobilidade e força leve: 2 séries, cerca de metade do peso habitual e sem saltos. Um desconforto ligeiro que passa até ao dia seguinte é aceitável; se a dor for forte ou aumentar, para. Fala com um médico se durar mais de 6 semanas, te acordar de noite, ou vier com uma articulação inchada ou presa de manhã.':'',P.fraco.length&&!P.dores?`Nos testes disseste que ${eLista(P.fraco)}: o plano leva 2 séries em vez de 3.`:'',P.exame?'O exame está perto: 2 séries bastam para manter, e a técnica passa à frente.':''].filter(Boolean).map(x=>`<p class="sm">${esc(x)}</p>`).join('')}
-const plBtns=P=>{const st=P.now.length&&!needRest()&&buildPlano(planoMins());return st?`<button class="pri wide" data-act="planoGo" style="margin-top:12px">▶ Treinar o plano, ${Math.round(sumSecs(st)/60)} min</button>`:''};
 const plRepetir=P=>P.fim<=today()?'Já podes repetir os testes, para ver o que mudou.':`Repete os testes a partir de ${dm(P.fim)}.`;
-function planoCard(){const P=planoOf();if(!P){const old=(S.tests||[]).length||(S.posture||[]).length;
-  return `<div class="card" id="melhoria"><h2>O teu plano de melhoria</h2><p class="mu sm">${old?'Os teus testes têm mais de 8 semanas. Repete-os para a app voltar a dizer por onde começar.':'Faz os testes e a app diz-te por onde começar, com que exercícios e em que ordem. Não precisas de os fazer todos no mesmo dia.'}</p><button class="wide" data-act="tests">Fazer testes</button></div>`}
- return `<div class="card" id="melhoria"><h2>O teu plano de melhoria</h2>${plAvisos(P)}${plFalta(P)}${P.now.length?P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0">Próxima meta: ${esc(x.a.meta(x.r))}.</p><p class="mu sm" style="margin:0">${esc(x.ex.map(e=>e.n).join(' · '))}</p></div>`).join(''):'<p class="sm">Nenhum valor recente pede trabalho extra. Continua com os teus treinos.</p>'}
- <p class="mu sm" style="margin:6px 0 0">${plRepetir(P)}</p>${plBtns(P)}<button class="wide" data-act="planoOpen" style="margin-top:8px">Ver porquê e as etapas</button></div>`}
-function planoSheet(){const P=planoOf();if(!P)return '';const g=S.profile.goals||[],nb=nextBelt(S.profile.belt),T=P.F&&P.F.T;
+const semTestes=()=>`<p class="mu sm">${(S.tests||[]).length||(S.posture||[]).length?'Os teus testes têm mais de 8 semanas. Repete-os para o plano voltar a tratar dos teus pontos fracos.':'Faz os testes e o plano passa a tratar também dos teus pontos fracos. Não precisas de os fazer todos no mesmo dia.'}</p><button class="wide" data-act="tests">Fazer testes</button>`;
+function planoCard(){const P=planoOf();return `<div class="card" id="melhoria"><h2>O teu plano</h2>${semanaHtml(3)}
+ ${P?`<h3>Pontos a melhorar</h3>${plAvisos(P)}${plFalta(P)}${P.now.length?P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0">Próxima meta: ${esc(x.a.meta(x.r))}.</p></div>`).join('')+`<p class="sm" style="margin:6px 0 0">Vezes feitas esta semana: ${esc(plSemana(P))}.</p>`:'<p class="sm">Nenhum valor recente pede trabalho extra. Continua com os teus treinos.</p>'}<p class="mu sm" style="margin:6px 0 0">${plRepetir(P)}</p>`:semTestes()}
+ <button class="wide" data-act="planoOpen" style="margin-top:12px">Ver o plano todo e o porquê</button></div>`}
+function planoSheet(){const P=planoOf(),F=planPhase(S),cinto=nextBelt(S.profile.belt),topo=`<div class="modal"><div id="plano"><h2>O teu plano</h2>${F&&cinto?`<p class="sm">Fase de ${esc(F.name.toLowerCase())}, rumo ao cinto ${esc(beltName(cinto).toLowerCase())}. ${esc(F.d)}</p>`:''}
+ <h3>Os próximos 7 dias</h3>${semanaHtml()}<p class="mu sm">Conta com cada treino feito no seu dia. Se faltares, treinares outra coisa ou marcares dor ou muito esforço, o plano refaz-se.</p>`;
+ if(!P)return `${topo}${semTestes()}<button class="wide" data-act="closeSheet" style="margin-top:12px">Fechar</button></div></div>`;const g=S.profile.goals||[],nb=nextBelt(S.profile.belt),T=P.F&&P.F.T;
  const li=x=>`<div style="border-top:1px solid #262626;padding:9px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(x.a.n)}</b>${plTag(x.r.nv)}</div>${x.r.l.map(t=>`<div class="sm">${esc(t)}</div>`).join('')}<div class="mu sm">${esc(x.r.d)}</div></div>`;
  const et=(n,t,b)=>`<div style="border-left:3px solid var(--${n===1?'acc':'line'});padding:2px 0 2px 12px;margin:12px 0"><b>${n}. ${t}</b>${b}</div>`,ul=a=>`<ul class="sm" style="margin:4px 0 0;padding-left:18px">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  const sobe=P.now.filter(x=>x.r.nv>0).map(x=>`${esc(x.a.n)}: quando chegares a ${esc(x.a.meta(x.r))}, passas a “${esc(x.a.st[Math.min(2,3-x.r.nv)].toLowerCase())}”.`);
  const S2=[...sobe,...P.next.map(x=>`Entra ${esc(x.a.n.toLowerCase())}. Meta: ${esc(x.a.meta(x.r))}.`)],S3=[...P.later.map(x=>`Entra ${esc(x.a.n.toLowerCase())}. Meta: ${esc(x.a.meta(x.r))}.`),...(P.ok.length?[`Manter: ${esc(eLista(P.ok.map(x=>x.a.n.toLowerCase())))}.`]:[]),...(nb?[`Chegar ao cinto ${esc(beltName(nb).toLowerCase())}${T&&T.date?`, por volta de ${mesAno(T.date)}`:''}, com a técnica à frente nas últimas 8 semanas.`]:[])];
- return `<div class="modal"><div id="plano"><h2>O teu plano de melhoria</h2>${plAvisos(P)}${plFalta(P)}
+ return `${topo}<h3>Os teus pontos a melhorar</h3>${plAvisos(P)}${plFalta(P)}
  ${g.length?`<p class="mu sm">Objetivos, por ordem: ${esc(eLista(g.map(k=>GOALS.find(x=>x[0]===k)[1].toLowerCase())))}.</p>`:'<p class="sm">Ainda não definiste objetivos. Por agora, a ordem vem só dos testes.</p><button class="sm" data-act="goalsEdit">Definir objetivos</button>'}
  ${P.now.length?`<h3>Por onde começar</h3>${P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0 6px">${esc(plPorque(x))}</p>${x.ex.map(plExRow).join('')}</div>`).join('')}
- <p class="sm">Força: ${P.sets} séries de cada, 2 vezes por semana, e acaba cada série quando ainda conseguias fazer mais 2. Mobilidade: 2 séries de cada, sempre que puderes, sem dor. Para ganhar flexibilidade, o ideal são cerca de 10 minutos por músculo por semana. Estes exercícios também passam à frente nos treinos de força e mobilidade.</p>${plBtns(P)}`:''}
+ <p class="sm">Força: ${P.sets} séries de cada, 2 vezes por semana, e acaba cada série quando ainda conseguias fazer mais 2. Mobilidade: 2 séries de cada, sempre que puderes, sem dor. Para ganhar flexibilidade, o ideal são cerca de 10 minutos por músculo por semana. Estes exercícios já vêm nos treinos de cada dia: passam à frente na força e na mobilidade, e nos dias de kickboxing e condição são o bloco final.</p>`:''}
  <h3>A sequência</h3>${P.now.length?et(1,`Agora, até ${dm(P.fim>today()?P.fim:addDays(today(),28))}`,ul(P.now.map(x=>`${esc(x.a.n)}: ${esc(x.a.st[2-x.r.nv].toLowerCase())}. Meta: ${esc(x.a.meta(x.r))}.`))):et(1,'Agora','<p class="sm">Mantém os treinos que já fazes.</p>')}
  ${S2.length?et(2,'A seguir, depois de repetires os testes',ul(S2)):''}${S3.length?et(S2.length?3:2,'Mais à frente',ul(S3)):''}
  <p class="mu sm">Não há datas fixas: só avanças quando os teus testes mostram que chegaste à meta. Se não chegares, a etapa repete-se.</p>
@@ -1908,6 +1897,71 @@ function planoSheet(){const P=planoOf();if(!P)return '';const g=S.profile.goals|
  <p class="mu">A postura vem de uma foto e pode variar com a pose: conta como pista, não é um diagnóstico. O peso, a cintura e os ombros não entram no plano.</p>
  ${[...new Set([...P.now,...P.next,...P.later])].map(x=>`<p><b>${esc(x.a.n)}.</b> ${esc(x.a.ci[0])} <span class="mu">${esc(x.a.ci[1])}: ${x.a.ci[2].map(([n,u])=>`<a href="${plUrl(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">${esc(n)}</a>`).join(', ')}.</span></p>`).join('')}</details>
  <button class="wide" data-act="closeSheet" style="margin-top:12px">Fechar</button></div></div>`}
+
+/* ====== v1.31: um só plano: o que treinas em cada dia e os pontos a melhorar ======
+   Força e mobilidade: os exercícios do plano já passam à frente. Kickboxing e condição: a técnica vem primeiro e o fim do treino é um bloco do plano, dentro do mesmo tempo.
+   O tamanho do bloco, a ordem e as 2 vezes por semana são escolhas da app. */
+const PLSEM=2,plRef=()=>BDAY?ymd(BDAY):today(),plIds=P=>[...new Set([...P.now.flatMap(x=>x.ex),...P.next.flatMap(x=>x.ex).filter(e=>plCat(e.id)==='mob')].map(e=>e.id))];
+/* nomes dos exercícios de uma lista de passos, sem repetir */
+const plNomes=st=>[...new Map(st.map(s=>[s.ex,s.label.replace(/ · lado (direito|esquerdo)$/,'')])).values()].map(n=>n[0].toLowerCase()+n.slice(1));
+/* os próximos 8 dias do plano, a contar com cada treino sugerido até lá como feito. ss: os treinos que esse dia encontra para trás */
+function semana(){const o=S.sessions,b=BDAY,t=today(),out=[];
+ try{for(let k=0;k<8;k++){const date=addDays(t,k),ss=S.sessions,feito=k?[]:o.filter(s=>s.date===t);BDAY=k?parse(date):null;if(feito.length){out.push({date,feito,ss});continue}
+  const r=!k&&(ui.focus||ui.mins!=null)?{date,focus:curFocus(),mins:curMins(),why:['Foste tu que escolheste este treino.']}:planDay(k),x={date,r,ss,pl:[]};out.push(x);if(r.rest||r.tests)continue;
+  const kit=kitOn(date),P=planoOf(kit),ids=P?plIds(P):[];const w=dayWorkout(r.mins,r.focus,curLevel(),kit).filter(s=>s.kind==='work'&&ids.includes(s.ex));x.pl=[...new Set(w.map(s=>s.ex))];x.nm=plNomes(w);
+  S.sessions=[...ss,{sim:1,date,minutes:r.mins,cat:focusCat(r.focus),title:FOCUSNAME[r.focus],pl:x.pl}]}}finally{S.sessions=o;BDAY=b}return out}
+/* faz contas como se já fosse esse dia, com os treinos sugeridos até lá */
+const naData=(d,f)=>{const o=BDAY,ss=S.sessions,x=d&&d>today()?semana().find(y=>y.date===d):null;BDAY=x?parse(d):null;if(x)S.sessions=x.ss;try{return f()}finally{BDAY=o;S.sessions=ss}};
+/* exercícios que um treino guardado trabalhou: os do plano (pl) e os que têm série registada (ex) */
+const sesEx=s=>[...(Array.isArray(s.pl)?s.pl:[]),...(isObj(s.ex)?Object.keys(s.ex):[])];
+/* em quantos dias desta semana cada ponto do plano foi treinado */
+const plFeito=(x,ref=today())=>{const w=weekStart(parse(ref)),ids=x.ex.map(e=>e.id);return new Set(S.sessions.filter(s=>s.date>=w&&s.date<=ref&&sesEx(s).some(i=>ids.includes(i))).map(s=>s.date)).size};
+/* o mesmo travão da Força: nunca dois dias seguidos */
+const plForcaPerto=ref=>S.sessions.some(s=>s.date<=ref&&dayGap(s.date,ref)<=1&&(sesCat(s)==='forca'||sesEx(s).some(i=>EX[i]&&plCat(i)==='forca')));
+/* o treino de força completo passa à frente: na véspera, o bloco não leva força */
+function plForcaDepois(ref,focus,mins){const d=addDays(ref,1);if(!goalsMode())return focusCat(dayFocus(parse(d)))==='forca';
+ const r=recommend(dayGap(today(),ref)+1,[...S.sessions,{date:ref,minutes:mins,cat:focusCat(focus),title:FOCUSNAME[focus]}]);return !r.rest&&focusCat(r.focus)==='forca'}
+/* devolve {steps,secs,it} ou {no: motivo}; null quando não há plano ou o treino já o traz */
+function plBloco(mins,focus,kit=kitOn(plRef())){const P=planoOf(kit);if(!P||!P.now.length)return null;const c=focusCat(focus),ref=plRef(),ids=plIds(P);
+ if(c==='mob')return ids.some(i=>plCat(i)==='mob')?null:{no:'Este dia serve para recuperares. A força do plano volta no próximo treino.'};
+ if(c==='forca'&&buildWorkout(mins,focus,curLevel(),statusOf,kit).some(s=>s.kind==='work'&&ids.includes(s.ex)))return null;
+ if(mins<10)return {no:'Em menos de 10 minutos não cabe o bloco do plano. Fica para o próximo treino.'};
+ const l=S.sessions.filter(s=>s.date<=ref).sort((a,b)=>a.date.localeCompare(b.date)).pop(),d=l?dayGap(l.date,ref):99;
+ if(l&&l.pain==='forte'&&d<=2)return {no:'Com dor forte no último treino, o plano espera.'};
+ const duro=l&&d<=1&&(l.rpe||0)>=8,perto=plForcaPerto(ref),afinar=P.F&&planPhase(S,ref)&&planPhase(S,ref).k==='afinar',depois=!perto&&plForcaDepois(ref,focus,mins),semF=c==='forca'||duro||perto||afinar||depois;
+ const porque=duro?'O último treino foi muito duro':perto?'Há força no dia anterior':afinar?'O exame está perto':depois?'O dia seguinte é de força':'';
+ /* primeiro o ponto que leva menos vezes esta semana; de cada ponto, um exercício de cada vez */
+ const fila=xs=>xs.map((x,i)=>({x,i,n:plFeito(x,ref)})).sort((a,b)=>a.n-b.n||a.i-b.i).map(({x})=>x.ex.map(e=>({...e,c:plCat(e.id)})).filter(e=>e.c==='mob'||e.c==='forca'&&!semF||e.c==='cond'&&c==='kick'&&!semF&&!P.dores)),L=[];let Q=fila(P.now);/* sem nada que caiba, adianta a mobilidade dos pontos que vêm a seguir */const prox=!Q.some(q=>q.length);if(prox)Q=fila(P.next).map(q=>q.filter(e=>e.c==='mob'));
+ for(let k=0;k<3;k++)for(const q of Q)if(q[k]&&!L.some(e=>e.id===q[k].id))L.push(q[k]);
+ if(!L.length)return {no:`${porque||'Hoje não há exercício do plano que caiba'}: a força do plano fica para outro dia.`};
+ const T=Math.max(180,Math.min(720,Math.round(mins*.25)*60)),it=L.slice(0,T>=600?3:T>=300?2:1).map(e=>({...e,s:0})),W=e=>e.c==='mob'?30:e.c==='cond'?60:/por (perna|lado)/.test(e.dose)?60:40,R=e=>e.c==='mob'?10:it.length>1?30:60,cost=e=>(e.c==='mob'&&UNI[e.id]?2:1)*(W(e)+R(e));
+ let left=T-40;for(let r=0;r<P.sets;r++)for(const e of it)if((e.c!=='mob'||r<2)&&e.s===r&&(cost(e)-R(e)<=left||!r)){e.s++;left-=cost(e)}
+ const mat=[...new Set(it.filter(e=>NEED[e.id]).map(e=>EX[e.id].eq.toLowerCase()))],st=[wstep('rest',40,'Agora: os teus pontos a melhorar',mat.length?`Prepara: ${mat.join(' e ')}. Começa com umas repetições leves.`:'Bebe água. Agora com calma e boa forma.',it[0].id)];
+ for(let s=1;s<=P.sets;s++)for(const e of it)if(e.s>=s)for(const l of e.c==='mob'&&UNI[e.id]?(plLado(P,e.id)==='esquerdo'?['esquerdo','direito']:['direito','esquerdo']):['']){st.push(wstep('work',W(e),e.n+(l?' · lado '+l:''),e.dose+' · '+EX[e.id].c[0]+(e.c==='forca'?' Toca em Feito quando acabares a série.':''),e.id,{ex:e.id,set:s,sets:e.s,pl:1}));st.push(wstep('rest',R(e),e.c==='mob'?'Muda de posição':'Descanso','Respira fundo.',e.id))}
+ st.pop();const w=st.filter(x=>x.kind==='work');w.forEach((x,i)=>{x.round=i+1;x.rounds=w.length});return {steps:swapRope(st,kit),secs:sumSecs(st),it,prox,nota:semF&&porque&&P.now.some(x=>x.ex.some(e=>plCat(e.id)==='forca'))?`${porque}: por isso o bloco é só de mobilidade.`:''}}
+/* o treino do dia, já com o plano, sem passar do tempo escolhido */
+function dayWorkout(mins,focus,level=curLevel(),kit=kitOn(plRef())){const B=plBloco(mins,focus,kit);if(!B||!B.steps)return buildWorkout(mins,focus,level,statusOf,kit);
+ const st=buildWorkout(mins-B.secs/60,focus,level,statusOf,kit),i=st.findIndex(s=>s.kind==='cool');st.splice(i<0?st.length:i,0,...B.steps);return st}
+/* o que o treino deste dia faz pelo plano */
+function plDia(mins,focus,date=today()){return naData(date,()=>{const kit=kitOn(date),P=planoOf(kit);if(!P||!P.now.length)return null;const ids=plIds(P),B=plBloco(mins,focus,kit),st=dayWorkout(mins,focus,curLevel(),kit).filter(s=>s.kind==='work'&&ids.includes(s.ex)),nm=plNomes(st);
+ return {P,B,nm,bloco:!!(B&&B.steps),no:B&&B.no||(nm.length?'':'O plano continua no próximo treino.')}})}
+function plLinha(mins,focus,date){const D=plDia(mins,focus,date);return D?`<p class="sm doplano" style="margin:10px 0 12px">${D.nm.length?`<b style="color:var(--acc)">A melhorar:</b> ${esc(eLista(D.nm))}.`:esc(D.no)}</p>`:''}
+const plSemana=P=>P.now.map(x=>`${x.a.n.toLowerCase()} ${plFeito(x)} de ${PLSEM}`).join(', ');
+function plWhy(r,focus){const D=plDia(r?r.mins:curMins(),focus,r&&r.date||today());if(!D)return '';const P=D.P;
+ return `<h4>Os pontos que estás a melhorar</h4><ul>${P.now.map(x=>`<li><b>${esc(x.a.n)}.</b> ${esc(x.r.l.join('. ').replace(/\.?$/,'.'))} Próxima meta: ${esc(x.a.meta(x.r))}. Esta semana: ${plFeito(x)} de ${PLSEM}.</li>`).join('')}</ul><p>${esc(D.bloco?`Primeiro treinas a técnica. Depois vem um bloco de cerca de ${Math.round(D.B.secs/60)} min ${D.B.prox?'com a mobilidade dos pontos que vêm a seguir':'para estes pontos'}: ${eLista(D.nm)}. O treino não fica mais longo.`:D.nm.length?`Por isso este treino leva ${eLista(D.nm)}.`:D.no)}${D.bloco&&D.B.nota?' '+esc(D.B.nota):''}${D.bloco&&D.B.it.some(x=>x.c==='forca')?` Juntar força e cardio não prejudicou a força máxima (<a href="${PM(34757594)}" target="_blank" rel="noopener noreferrer">Schumann 2022</a>).`:''}${D.bloco?' A ordem e o tamanho do bloco são escolha da app.':''}</p>`}
+/* porque é que calhou este treino: objetivos, dias sem treinar, foco e recuperação. Corre dentro de naData */
+function porques(r,focus){const c=focusCat(focus),ref=plRef(),ss=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)),out=[...(r&&r.why||['Foste tu que escolheste este treino.'])];if(!r||r.rest||r.rec||r.tests)return out;
+ if(c==='kick'&&focus!=='exame'){const l=ss.filter(s=>(s.title||'').startsWith(FOCUSNAME[focus])).pop();out.push(`Dentro do kickboxing os focos vão rodando. Agora é ${FOCUSNAME[focus].toLowerCase()}: ${l?`a última vez foi ${plural(dayGap(l.date,ref),'dia','dias')} antes`:'ainda não tens nenhum registado'}.`)}
+ if(c==='forca'){const l=ss.filter(s=>sesCat(s)==='forca'&&/Força [AB]/.test(s.title||'')).pop();if(l)out.push(`Os treinos de força A e B alternam: o último foi o ${/Força A/.test(l.title)?'A':'B'}.`)}
+ else if(ss.some(s=>sesCat(s)==='forca'&&dayGap(s.date,ref)<=1))out.push('Não é dia de força, porque houve força no dia anterior e o corpo precisa de recuperar.');
+ const h=ss.find(s=>s.sim&&s.date===today());if(h&&ref>today())out.push(`Conta com o treino de hoje feito (${h.title.toLowerCase()}). Se não o fizeres, esta sugestão pode mudar.`);
+ return out}
+/* numa linha: primeiro o que muda de dia para dia, só depois o objetivo. ss: os treinos que esse dia encontra para trás */
+function porqueCurto({r,ss,date}){const f=r.why.find(x=>/^Há \d|Ainda não|último treino|Faltam|cumpres|mais carga/.test(x))||r.why[0]||'';
+ if(!/^É o teu objetivo|^Faz parte/.test(f)||focusCat(r.focus)!=='kick'||r.focus==='exame')return f;
+ const l=ss.filter(s=>(s.title||'').startsWith(FOCUSNAME[r.focus])).map(s=>s.date).sort().pop(),d=l?dayGap(l,date):0;return f.replace(/ \(.*\)\.$/,'').replace(/\.$/,'')+(d?`, e há ${plural(d,'dia','dias')} que não treinas este foco.`:', e ainda não treinaste este foco.')}
+function semanaHtml(n=7){return `<div class="semana">${semana().slice(0,n).map((x,i)=>{const w=i===0?'Hoje':i===1?'Amanhã':DAYN[parse(x.date).getDay()],r=x.r,t=x.feito?'Feito: '+x.feito.map(s=>s.title).join(' + '):r.rest?'Descanso':r.tests?'Testes':`${FOCUSNAME[r.focus]}, ${r.mins} min`;
+ return `<div style="border-top:1px solid #262626;padding:9px 0"><span class="mu sm">${w}</span><br><b>${esc(t)}</b>${x.feito||r.rest?'':`<div class="sm">${esc(porqueCurto(x))}</div>${x.pl.length?`<div class="mu sm">A melhorar: ${esc(eLista(x.nm))}.</div>`:''}`}</div>`}).join('')}</div>`}
 
 /* ====== v1.4: avaliação postural por IA (no próprio aparelho) ====== */
 let PZM=null;
@@ -1960,7 +2014,7 @@ function signSet(k,s){const i=$('tv_'+k);i.value=(s==='-'?'-':'')+i.value.trim()
 document.addEventListener('input',e=>{const k=(e.target.id||'').slice(3);if(e.target.id==='tv_'+k&&$('sg_'+k))signSync(k)});
 function testsSheet(){const last=k=>testAll(k).pop();return `<div class="modal"><div><h2>Testes de evolução</h2><p class="mu sm">Aquece 5 minutos antes. Preenche só os que fizeres hoje: os outros mantêm o último valor e podes fazê-los noutro dia. Faz sempre da mesma forma para poderes comparar.</p>${TESTS.map(t=>{const l=last(t[0]);return `<label>${esc(t[1])} <span class="mu">(${t[2]})</span><input id="tv_${t[0]}" inputmode="decimal" placeholder="${l?`último: ${fmtKg(l.v)} (${dm(l.date)})`:''}"><span class="mu sm" style="display:block;font-weight:400">${esc(t[4])}</span></label>${t[0]==='reach'?signChips(t[0]):''}`}).join('')}<div class="row"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="testSave">Guardar testes</button></div></div></div>`}
 function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
- const exs=sh.exs||[],strength=exs.length>0,kick=sh.combo?sh.combo.some(x=>x.cat==='kick'||x.cat==='cond'):!strength&&sh.cat!=='mob';
+ const exs=sh.exs||[],strength=exs.length>0,kick=sh.combo?sh.combo.some(x=>x.cat==='kick'||x.cat==='cond'):sh.cat==='kick'||!strength&&sh.cat!=='mob';
  return `<div class="modal"><div><h2>Treino concluído 💪</h2><p class="mu">${esc(sh.title)}${/ min$/.test(sh.title||'')?'':' · '+sh.minutes+' min'}. Responde em 1 minuto: isto ajusta os próximos treinos.</p>
  <h3>Quanto te custou? (1 a 10)</h3>${chips('rpe',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]))}<p class="mu sm" id="rpelab">${sh.rpe?esc(RPEL[sh.rpe]):'1 = muito leve · 5 = difícil · 10 = máximo'}</p>
  <h3>No fim, conseguias falar?</h3>${chips('talk',[['frases','Frases inteiras'],['palavras','Só palavras'],['nao','Nem isso']])}
@@ -1970,7 +2024,7 @@ function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${
  ${strength?`<h3>Última série de cada exercício</h3><p class="mu sm">Peso, repetições (ou segundos) e quantas te sobravam. É com isto que a app acerta a carga à tua força.</p>${exs.map(id=>{const sg=exSuggest(id),lk=(S.loads&&S.loads[id])?S.loads[id].kg:'';return `<div class="exck" style="border-top:1px solid #333;padding-top:8px;margin-top:8px"><b class="sm">${esc(EX[id].n)}</b> <span class="mu sm">${esc(rxOf(id))}</span><div class="row" style="flex-wrap:nowrap"><label class="grow" style="margin:4px 0">${kgLab(id)}<input id="ck_kg_${id}" inputmode="decimal" value="${sg&&sg.kg?fmtKg(sg.kg):lk!==''?fmtKg(lk):''}" placeholder="0"></label><label class="grow" style="margin:4px 0">${exUnit(id)==='s'?'segundos':'repetições'}<input id="ck_r_${id}" inputmode="numeric"></label></div><span class="mu sm">Sobravam:</span>${chips('rir_'+id,[[0,'0'],[1,'1'],[2,'2'],[3,'3+']])}</div>`}).join('')}`:''}
  ${kick?`<details class="sm" style="margin-top:10px"><summary>Pulsação (opcional)</summary><p class="mu sm">Conta 15 s no pulso ou no pescoço e multiplica por 4.</p><div class="row" style="flex-wrap:nowrap"><label class="grow">No fim (bpm)<input id="hr_end" inputmode="numeric"></label><label class="grow">1 min depois<input id="hr_rec" inputmode="numeric"></label></div></details>`:''}
  <label>Nota (opcional)<input id="fnote" placeholder="Ex.: low-kick mais estável"></label><button class="pri wide" data-act="fbSave">Guardar treino</button></div></div>`}
-function afterWorkout(meta,steps){const secs=sumSecs(steps);const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,les:meta.les,exs}}
+function afterWorkout(meta,steps){const secs=sumSecs(steps),P=planoOf(kitOn(today())),ids=P?plIds(P):[],pl=[...new Set(steps.filter(s=>s.kind==='work'&&ids.includes(s.ex)).map(s=>s.ex))];const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]&&!(s.pl&&plCat(s.ex)!=='forca')).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,les:meta.les,exs,pl}}
 function addSession(o){S.sessions.push({id:uid(),date:today(),minutes:o.minutes,title:o.title,feedback:o.feedback||'',note:o.note||'',...(o.extra||{})});const p=S.profile;
  if(o.extra&&o.extra.pain==='forte'){p.level=Math.max(1,p.level-1);p.easy=0;p.hard=0}else if(o.feedback==='facil'){p.easy++;p.hard=0;if(p.easy>=3){p.level=Math.min(5,p.level+1);p.easy=0}}else if(o.feedback==='dificil'){p.hard++;p.easy=0;if(p.hard>=2){p.level=Math.max(1,p.level-1);p.hard=0}}else{p.easy=0;p.hard=0}save()}
 /* a folha de onde se veio, com a posição, para voltar ao mesmo sítio */
@@ -2027,7 +2081,7 @@ async function vidSheet(sh){const m=$('modal');const v=S.videos.find(x=>x.id===s
  <label>Técnica<input id="vtag" value="${esc(v.tag||'')}" placeholder="Ex.: circular ao tronco"></label><h3>Verificação (marca o que está bem)</h3>${CHECKS.map((c,i)=>`<label><input type="checkbox" class="vchk" data-i="${i}" ${v.checks&&v.checks[i]?'checked':''}> ${esc(c)}</label>`).join('')}
  <label>Nota para o próximo treino<textarea id="vnote" rows="2">${esc(v.note||'')}</textarea></label>
  <div class="row"><button class="pri grow" data-act="vidSave">Guardar</button><button class="ghost" data-act="vidShare">Partilhar</button><button class="ghost" data-act="vidDel">Apagar</button><button class="ghost" data-act="sheetClose">Fechar</button></div></div></div>`}
-function startW(mins){const focus=curFocus(),steps=buildWorkout(mins,focus,curLevel(),statusOf);runSteps(steps,{title:FOCUSNAME[focus]+' · '+mins+' min',warn:10,level:curLevel(),cat:focusCat(focus),onDone:()=>{}});R.meta.steps=steps}
+function startW(mins){const focus=curFocus(),steps=dayWorkout(mins,focus);runSteps(steps,{title:FOCUSNAME[focus]+' · '+mins+' min',warn:10,level:curLevel(),cat:focusCat(focus),onDone:()=>{}});R.meta.steps=steps}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;unlockAudio();const a=t.dataset.act,v=t.dataset.v;
  switch(a){
  case 'tab':ui.tab=v;ui.sheet=null;sheet();render();window.scrollTo(0,0);break;
@@ -2061,7 +2115,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   if(sh.les&&lesBy(sh.les)&&lesBy(sh.les).ok.some((_,i)=>sh['les_'+i]===undefined)){info('Falta um ponto da aula','Diz, em cada ponto, se conseguiste ou ainda não. É o que decide se avanças para a aula seguinte.');break}
   const shot=gameShot(),ex={};for(const id of sh.exs||[]){const kg=num($('ck_kg_'+id).value),r=num($('ck_r_'+id).value);if(r==null||r<0)continue;const o={date:today(),kg:kg&&kg>0?kg:0,reps:Math.round(r),rir:sh['rir_'+id]??null};ex[id]={kg:o.kg,reps:o.reps,rir:o.rir};S.exlog=S.exlog||{};(S.exlog[id]=S.exlog[id]||[]).push(o);if(S.exlog[id].length>40)S.exlog[id].shift();if(o.kg>0){S.loads=S.loads||{};S.loads[id]={kg:o.kg,date:today()}}}
   const he=$('hr_end')?num($('hr_end').value):null,hr=$('hr_rec')?num($('hr_rec').value):null;
-  const extra={rpe:sh.rpe,load:sh.rpe*sh.minutes,cat:sh.cat};if(sh.talk)extra.talk=sh.talk;if(sh.tech)extra.tech=sh.tech;if(sh.pain)extra.pain=sh.pain;if(Object.keys(ex).length)extra.ex=ex;if(he&&he>=30&&he<=230)extra.hr={end:Math.round(he),rec:hr&&hr>=30&&hr<=230?Math.round(hr):null};
+  const extra={rpe:sh.rpe,load:sh.rpe*sh.minutes,cat:sh.cat};if(sh.talk)extra.talk=sh.talk;if(sh.tech)extra.tech=sh.tech;if(sh.pain)extra.pain=sh.pain;if(Object.keys(ex).length)extra.ex=ex;if(sh.pl&&sh.pl.length)extra.pl=sh.pl;if(he&&he>=30&&he<=230)extra.hr={end:Math.round(he),rec:hr&&hr>=30&&hr<=230?Math.round(hr):null};
   if(sh.les&&lesBy(sh.les))extra.les={id:sh.les,ok:lesBy(sh.les).ok.map((_,i)=>sh['les_'+i]==='1'?1:0)};
   const lv0=S.profile.level;const note=($('fnote').value||'').slice(0,200);
   if(sh.combo){const [x,y]=sh.combo.map(q=>{const e={...extra,load:sh.rpe*q.minutes,cat:q.cat};if(q.cat!=='forca')delete e.ex;if(q.cat==='mob'||q.cat==='forca')delete e.tech;return {minutes:q.minutes,title:q.title,note,extra:e}});
@@ -2080,7 +2134,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'sign':signSet(t.dataset.k,v);break;
  case 'testSave':{const shot=gameShot(),v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});S.profile.testSnooze='';ui.skipTests=false;save();ui.sheet=null;sheet();ui.tab='registo';render();const x=celebrate(shot,{title:'Testes de evolução'});if(x!==null)toast('Testes guardados'+x);break}
  case 'planoOpen':ui.sheet={type:'plano'};sheet();break;
- case 'planoGo':planoGo();break;
+ 
  case 'testHist':ui.sheet={type:'testHist',k:v};sheet();break;
  case 'tPt':ui.sheet.i=+v;$('tchart').outerHTML=testChart(ui.sheet.k,ui.sheet.i);break;
  case 'testDel':{const k=ui.sheet.k,t=(S.tests||[]).find(x=>x.id===v);if(t&&await ask('Apagar este valor?','Apagar','Os outros valores deste teste e os outros testes desse dia ficam.')){for(const f of k==='hrRec'?['hrEnd','hrAfter']:[k])delete t.v[f];if(!Object.keys(t.v).length)S.tests=S.tests.filter(x=>x!==t);gameSync(S,true);save();render();ui.sheet=testAll(k).length||k==='hrRec'&&S.tests.some(x=>x.v.hrEnd!=null||x.v.hrAfter!=null)?{type:'testHist',k}:null;sheet()}break}
