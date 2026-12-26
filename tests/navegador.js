@@ -325,6 +325,12 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
     await Promise.all([q.waitForNavigation(), q.click('#novaBtn')]); assert.equal(await q.evaluate(() => APPV), '99.1'); await q.waitForTimeout(300); assert.equal(await q.locator('#novaBtn').count(), 0); assert.equal(await q.evaluate(() => S.sessions.length), 1);
     vv = '99.2'; await q.goto(u2); assert.equal(await q.evaluate(() => APPV), '99.2'); await c2.close(); s2.closeAllConnections(); await new Promise((r) => s2.close(r)); passo('uma versão nova aparece logo ao abrir, e com a app aberta há um aviso para atualizar'); }
 
+  // v1.25: sem "capture", o iPhone deixa escolher entre câmara, fotos e ficheiros
+  p = await abrir({ [KEY]: JSON.stringify(bons()) }); await p.click('nav button[data-v=mais]'); assert.equal(await p.getAttribute('#vidfile', 'accept'), 'video/*,image/*'); assert.ok(!/<input[^>]*\scapture\b/.test(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')));
+  if (process.env.ECRAS) { await p.locator('#vidfile').evaluate((e) => e.closest('.card').scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.ECRAS + '/video.png' }); }
+  await p.setInputFiles('#vidfile', { name: 'treino.mov', mimeType: 'video/quicktime', buffer: Buffer.from('video de teste') }); await p.fill('#vtag', 'circular'); assert.equal(await p.locator('.modal video').count(), 1); await p.click('[data-act=vidSave]'); await p.waitForFunction(() => S.videos.length === 1 && !ui.sheet);
+  await p.reload(); assert.deepEqual(await p.evaluate(async () => { const v = S.videos[0], f = await IDB.get(v.id); return [v.tag, v.type, await f.text()]; }), ['circular', 'video/quicktime', 'video de teste']); passo('um vídeo escolhido do telemóvel abre, guarda-se e continua lá depois de fechar');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
