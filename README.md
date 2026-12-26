@@ -1,7 +1,7 @@
 # DOJO Kick
 App de treino diário de kickboxing, força e mobilidade, com preparação para o próximo cinto. Funciona no telemóvel, instala-se no ecrã principal e abre sem rede.
 
-Os registos ficam só no aparelho. Exportar uma cópia com regularidade, em Mais. Os vídeos não vão na cópia.
+Os registos ficam só no aparelho. Exportar uma cópia com regularidade, em Mais. Os vídeos e as fotografias da avaliação postural não vão na cópia.
 
 A avaliação postural é uma estimativa a partir de uma foto, não é um diagnóstico.
 

@@ -48,6 +48,7 @@ details>summary{cursor:pointer;font-weight:700;list-style:none;padding:2px 0}det
 #dlg .modal{z-index:40;align-items:center}#dlg .modal>div{border-radius:20px;max-width:420px;margin:16px;border-top:3px solid var(--acc)}
 #dlg textarea{min-height:140px;font:12px/1.35 ui-monospace,Menlo,monospace}
 .fig svg.anim{max-width:100%}
+.pzs{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.pzs button{flex:none;width:92px;padding:0 0 6px;font-size:11px;font-weight:600;overflow:hidden}.pzs i{display:grid;place-items:center;height:138px;margin-bottom:5px;background:#0d0d0d;color:var(--mu);font-style:normal}.pzs img{width:100%;height:138px;object-fit:cover;display:block}
 .kw .tn b{font-size:15px}.ver{color:var(--acc);font-size:13px;font-weight:600}
 #app a:not(.btn),.modal .why a{color:var(--acc)}
 button.cat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:13px}button.cat .thumb{width:56px;height:56px}button.cat .mu{font-weight:500;font-size:11px}.kw .thumb{width:52px;height:52px}
@@ -344,7 +345,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:''},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.17',AKEY=KEY+'.auto';
+const APPV='1.18',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -830,11 +831,12 @@ async function copyBackup(pre){const tx=JSON.stringify(S);let ok=false;try{await
  markBackup();
  if(ok)toast((pre?'Ficheiro indisponível. ':'')+'Cópia copiada: cola-a numa nota');else await dlg({title:'Cópia de segurança',msg:(pre||'')+'Seleciona todo o texto, copia-o e guarda-o numa nota.',text:tx,readonly:true,ok:'Feito',cancel:false})}
 function backupCard(where){const p=S.profile,stale=!p.lastBackup||(Date.now()-new Date(p.lastBackup).getTime())>14*864e5&&S.sessions.length>0;
- return `<div class="card ${stale?'warn':''}" id="bk_${where}"><h2>Cópia de segurança</h2><p class="mu sm">Os dados ficam só neste navegador. ${stale?'<b>Faz uma cópia agora.</b> ':''}Última cópia: ${p.lastBackup?fmt(p.lastBackup.slice(0,10)):'nunca'}.${where==='mais'?' Os vídeos carregados do telemóvel não vão na cópia (as ligações de vídeos vão).':''}</p><div class="row"><button class="pri" data-act="export">Exportar JSON</button><button data-act="copyData">Copiar como texto</button>${where==='mais'?'<button data-act="pasteData">Colar cópia</button>':'<button data-act="tab" data-v="mais">Importar…</button>'}</div>${where==='mais'?`<p class="mu sm">${inClaude?'Dentro do Claude aparece uma janela a pedir para guardar o ficheiro. Se não aparecer, usa “Copiar como texto” e guarda o texto numa nota.':'O ficheiro vai para as Transferências. Guarda-o num sítio seguro (iCloud, Google Drive...).'}</p><label>Importar JSON (substitui os dados atuais)<input id="imp" type="file" accept="application/json,.json" data-act="import"></label>${autoCard()}`:''}</div>`}
+ return `<div class="card ${stale?'warn':''}" id="bk_${where}"><h2>Cópia de segurança</h2><p class="mu sm">Os dados ficam só neste navegador. ${stale?'<b>Faz uma cópia agora.</b> ':''}Última cópia: ${p.lastBackup?fmt(p.lastBackup.slice(0,10)):'nunca'}.${where==='mais'?' Os vídeos carregados do telemóvel e as fotografias da avaliação postural não vão na cópia (as ligações de vídeos vão).':''}</p><div class="row"><button class="pri" data-act="export">Exportar JSON</button><button data-act="copyData">Copiar como texto</button>${where==='mais'?'<button data-act="pasteData">Colar cópia</button>':'<button data-act="tab" data-v="mais">Importar…</button>'}</div>${where==='mais'?`<p class="mu sm">${inClaude?'Dentro do Claude aparece uma janela a pedir para guardar o ficheiro. Se não aparecer, usa “Copiar como texto” e guarda o texto numa nota.':'O ficheiro vai para as Transferências. Guarda-o num sítio seguro (iCloud, Google Drive...).'}</p><label>Importar JSON (substitui os dados atuais)<input id="imp" type="file" accept="application/json,.json" data-act="import"></label>${autoCard()}`:''}</div>`}
 function toast(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 14px;border-radius:12px;z-index:50;font-weight:650';document.body.append(e);setTimeout(()=>e.remove(),2600)}
 function render(){
  const t=ui.tab;$('nav').innerHTML=[['hoje','Hoje'],['timer','Treinos'],['videos','Vídeos'],['cinto','Cinto'],['exame','Exame'],['registo','Registo'],['mais','Mais']].map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${t===k||(t==='aulas'&&k==='timer')?'on':''}">${l}</button>`).join('');
  $('app').innerHTML=({hoje:vToday,timer:vTimer,videos:vVideos,cinto:vBelt,exame:vExam,registo:vLog,mais:vMore,aulas:vLessons}[t])();
+ if(t==='registo')pzFill();
 }
 
 /* ====== v1.5: objetivos, disponibilidade e treino do dia ====== */
@@ -1474,7 +1476,7 @@ function smartTips(){const T=[],ss=[...S.sessions].sort((a,b)=>a.date.localeComp
  const wk=ss.filter(s=>s.load&&daysAgo(s.date)<7).reduce((a,s)=>a+s.load,0),pv=ss.filter(s=>s.load&&daysAgo(s.date)>=7&&daysAgo(s.date)<35),avg=pv.reduce((a,s)=>a+s.load,0)/4;
  if(pv.length>=4&&avg>0&&wk>1.5*avg)T.push({t:`Esta semana já levas ${Math.round(wk/avg*100-100)}% mais carga do que a média das 4 semanas anteriores. Hoje prefere um treino leve ou de mobilidade.`,v:'mob',b:'Mobilidade'});
  if(ss.length>=3)for(const [c,n] of [['forca','força'],['mob','mobilidade']]){const l=ss.filter(s=>s.cat===c||(c==='forca'&&/^Força/.test(s.title||''))||(c==='mob'&&/^Mobilidade/.test(s.title||''))).pop(),d=l?daysAgo(l.date):99;if(d>=8){T.push({t:l?`Há ${d} dias que não fazes ${n}. Um treino curto hoje mantém o equilíbrio da semana.`:`Ainda não registaste nenhum treino de ${n}. Experimenta um curto hoje.`,v:c,b:c==='forca'?'Força':'Mobilidade'});break}}
-
+ const za=zAlerts().filter(z=>z.m.some(x=>['pior','talvez','mudou'].includes(x.st)&&x.date&&daysAgo(x.date)<=14));if(za.length)T.push({t:`Na última avaliação houve mudanças a acompanhar: ${za.map(z=>z.n.toLowerCase()).join(', ')}.`,act:'tab',v:'registo',b:'Ver zonas do corpo'});
  return T.slice(0,2)}
 function tipCard(){const T=smartTips();if(!T.length)return '';return `<div class="card" id="tips"><h2>Sugestão de hoje</h2>${T.map(x=>`<p class="sm" style="margin:6px 0">${esc(x.t)}</p><button class="sm" data-act="${x.act||'cat'}" ${x.v?`data-v="${x.v}"`:''}>${esc(x.b)}</button>`).join('')}</div>`}
 const TESTS=[
@@ -1513,26 +1515,107 @@ function pzMetrics(lm,W,H,view){const P=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].vis
 const PZD={side:[['neck','Cabeça à frente do ombro','°','Ângulo entre a vertical e a linha ombro-orelha. Perto de 0 = orelha por cima do ombro.',[10,20]],['trunk','Tronco inclinado','°','Ombro à frente (+) ou atrás (−) da anca.',[5,10]],['earOff','Orelha em relação ao tornozelo','% altura','Linha de prumo: com boa postura, orelha, ombro, anca e joelho ficam perto da vertical do tornozelo.',[6,10]],['shOff','Ombro em relação ao tornozelo','% altura','',[6,10]],['hipOff','Anca em relação ao tornozelo','% altura','',[5,9]],['kneeOff','Joelho em relação ao tornozelo','% altura','',[4,8]]],
  front:[['shTilt','Ombros desnivelados','°','Positivo = ombro direito mais baixo.',[2,4]],['hipTilt','Bacia desnivelada','°','Positivo = anca direita mais baixa.',[2,4]],['headTilt','Cabeça inclinada','°','Positivo = cabeça inclinada para a direita.',[3,6]],['shift','Tronco desviado para o lado','% altura','Centro dos ombros em relação ao centro dos pés.',[2,4]]]};
 const pzLvl=(x,t)=>{const a=Math.abs(x);return a<=t[0]?['ok','#4caf50','dentro do esperado']:a<=t[1]?['mid','#ffb300','ligeiro']:['hi','#ef5350','a acompanhar']};
-function pzDraw(cv,img,lm,view){const W=img.width,H=img.height,sc=Math.min(1,680/W);cv.width=W*sc;cv.height=H*sc;const c=cv.getContext('2d');c.drawImage(img,0,0,cv.width,cv.height);
- const X=i=>lm[i].x*cv.width,Y=i=>lm[i].y*cv.height;c.lineWidth=Math.max(2,cv.width/200);c.strokeStyle='#ff7a1a';c.fillStyle='#fff';
+/* fit: {w,h} enquadra o corpo sempre no mesmo sítio (orelhas em cima, tornozelos em baixo), para comparar duas fotografias */
+function pzDraw(cv,img,lm,view,fit,lines=true){const W=img.width,H=img.height;let sc=Math.min(1,680/W),ox=0,oy=0;
+ if(fit){cv.width=fit.w;cv.height=fit.h;const my=(a,b)=>(lm[a].y+lm[b].y)/2*H,e=lm?my(7,8):0,a=lm?my(27,28):0;
+  if(lm&&a-e>H*.2){sc=fit.h*.78/(a-e);ox=fit.w/2-(lm[27].x+lm[28].x)/2*W*sc;oy=fit.h*.13-e*sc}else{sc=Math.min(fit.w/W,fit.h/H);ox=(fit.w-W*sc)/2;oy=(fit.h-H*sc)/2}}
+ else{cv.width=W*sc;cv.height=H*sc}
+ const c=cv.getContext('2d');c.drawImage(img,ox,oy,W*sc,H*sc);if(!lm||!lines)return;
+ const X=i=>ox+lm[i].x*W*sc,Y=i=>oy+lm[i].y*H*sc;c.lineWidth=Math.max(2,cv.width/200);c.strokeStyle='#ff7a1a';c.fillStyle='#fff';
  for(const [a,b] of [[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[7,11],[8,12]]){c.beginPath();c.moveTo(X(a),Y(a));c.lineTo(X(b),Y(b));c.stroke()}
  for(const i of [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28]){c.beginPath();c.arc(X(i),Y(i),c.lineWidth*1.6,0,7);c.fill()}
  c.setLineDash([8,6]);c.strokeStyle='#4fc3f7';c.beginPath();if(view==='side'){const vis=i=>lm[i].visibility??1,o=(vis(27)+vis(25))>=(vis(28)+vis(26))?0:1,x=X(27+o);c.moveTo(x,0);c.lineTo(x,cv.height)}else{const x=(X(27)+X(28))/2;c.moveTo(x,0);c.lineTo(x,cv.height);c.moveTo(0,Y(11));c.lineTo(cv.width,Y(11))}c.stroke();c.setLineDash([])}
+/* ====== v1.18: fotografias da avaliação postural. Ficam no IndexedDB deste aparelho, com a chave 'pz:'+id da avaliação; nunca entram em S nem na cópia de segurança ======
+   Cada registo: {blob,lm,date,view,m}. Leva também a avaliação, para se poder recuperar se os registos forem substituídos por uma cópia. */
+const PZP={map:null,url:{},async load(){if(!this.map){const m=new Map();for(const k of await IDB.keys())if(typeof k==='string'&&k.startsWith('pz:'))m.set(k.slice(3),await IDB.get(k));this.map=m}return this.map},
+ async put(id,r){await this.load();await IDB.put('pz:'+id,r);this.drop(id);this.map.set(id,r)},
+ async del(id){await this.load();await IDB.del('pz:'+id);this.drop(id);this.map.delete(id)},
+ drop(id){if(this.url[id]){URL.revokeObjectURL(this.url[id]);delete this.url[id]}},
+ src(id){const r=this.map&&this.map.get(id);return r?this.url[id]||(this.url[id]=URL.createObjectURL(r.blob)):''}};
+const pzList=v=>(S.posture||[]).filter(x=>x.view===v).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+const pzView=v=>v==='side'?'de lado':'de frente';
+const pzImg=async src=>{const i=new Image();i.src=src;await i.decode();return i};
+/* reduz a fotografia; ao redesenhar, perde também os dados escondidos do ficheiro, como o local onde foi tirada */
+function pzShrink(img){const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('Não foi possível preparar a foto.')),'image/jpeg',.85))}
+const pzLm=lm=>lm.slice(0,29).map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4),visibility:+(p.visibility??1).toFixed(2)}));
+/* preenche as miniaturas depois de o cartão estar no ecrã */
+async function pzFill(){if(!$('pz'))return;try{await PZP.load()}catch(e){return}const el=$('pz');if(!el)return;
+ for(const b of el.querySelectorAll('[data-pzt]')){const src=PZP.src(b.dataset.pzt);b.querySelector('i').innerHTML=src?`<img src="${src}" alt="">`:'<span>＋<br>Juntar foto</span>'}
+ for(const b of el.querySelectorAll('[data-pzcmp]'))b.hidden=pzWith(b.dataset.pzcmp).length<2;
+ const n=pzOrphans().length,o=$('pzorf');if(o)o.innerHTML=n?`<p class="sm">${n===1?'Há 1 fotografia guardada neste aparelho que não está':'Há '+n+' fotografias guardadas neste aparelho que não estão'} nos registos atuais.</p><div class="row"><button class="sm" data-act="pzOrfBack">Recuperar</button><button class="sm ghost" data-act="pzOrfDel">Apagar</button></div>`:''}
+const pzWith=v=>pzList(v).filter(x=>PZP.map&&PZP.map.has(x.id));
+const pzOrphans=()=>{const ids=new Set((S.posture||[]).map(x=>x.id));return PZP.map?[...PZP.map].filter(([id])=>!ids.has(id)):[]};
+function pzOpenSheet(sh){const x=S.posture.find(y=>y.id===sh.id);if(!x)return '';const has=PZP.map&&PZP.map.has(x.id),r=has&&PZP.map.get(x.id);
+ return `<div class="modal"><div><h2>Postura ${pzView(x.view)} · ${fmt(x.date)}</h2>${has?`<canvas id="pzcv" style="width:100%;border-radius:12px;background:#000"></canvas>${r.lm?pzLinesBtn(sh):''}`:`<p>Esta avaliação só tem os números. Se ainda tens a foto na galeria, podes juntá-la aqui. Os números ficam como estão.</p><label class="fbtn pri wide">Juntar a foto desta avaliação<input type="file" accept="image/*" data-act="pzAdd" data-v="${esc(x.id)}"></label>`}${pzRows(x.view,x.m)}
+ <div class="row" style="margin-top:12px">${has?'<button class="ghost grow" data-act="pzDelPh">Apagar só a foto</button>':''}<button class="ghost grow" data-act="pzDel">Apagar avaliação</button></div><button class="wide" data-act="closeSheet" style="margin-top:8px">Fechar</button></div></div>`}
+const pzLinesBtn=sh=>`<div class="row" style="margin-top:8px"><button class="chip ${sh.lines?'on':''}" data-act="pzLines">Linhas ${sh.lines?'visíveis':'escondidas'}</button></div>`;
+function pzCmpSheet(sh){const L=pzWith(sh.view),g=id=>L.find(x=>x.id===id),a=g(sh.a),b=g(sh.b);if(!a||!b)return '';
+ const sel=(k,w)=>`<label class="grow" style="min-width:0">${w}<select data-act="pzSel" data-v="${k}">${L.map(x=>`<option value="${esc(x.id)}" ${x.id===sh[k]?'selected':''}>${fmt(x.date)}</option>`).join('')}</select></label>`,cv=k=>`<canvas id="pz_${k}" style="flex:1;min-width:0;width:50%;border-radius:12px;background:#000"></canvas>`;
+ return `<div class="modal"><div><h2>Comparar ${pzView(sh.view)}</h2><div class="row" style="flex-wrap:nowrap">${sel('a','Antes')}${sel('b','Depois')}</div><div class="row" style="flex-wrap:nowrap">${cv('a')}${cv('b')}</div>${pzLinesBtn(sh)}
+ <table class="sm" style="width:100%;border-collapse:collapse;margin-top:8px"><tr class="mu"><td>Medida</td><td style="padding-right:10px">Antes</td><td style="padding-right:10px">Depois</td><td>Mudança</td></tr>${PZD[sh.view].map(([k,n,u,,t])=>{const d=r1(b.m[k]-a.m[k]),c=x=>`<b style="color:${pzLvl(x.m[k],t)[1]}">${fmtKg(x.m[k])}</b>`;return `<tr style="border-top:1px solid #333"><td style="padding:5px 0">${n} <span class="mu">(${u})</span></td><td>${c(a)}</td><td>${c(b)}</td><td>${d>0?'+':''}${fmtKg(d)}</td></tr>`}).join('')}</table>
+ ${a.m.side!==b.m.side?'<p class="sm">As duas fotos mostram lados diferentes do corpo. Para comparar melhor, tira sempre do mesmo lado.</p>':''}<p class="mu sm">Quanto mais perto de 0, mais alinhado. As fotos são ajustadas para o corpo ficar do mesmo tamanho. Diferenças pequenas podem vir só da pose, da roupa ou da posição da câmara.</p><button class="wide" data-act="closeSheet">Fechar</button></div></div>`}
+async function pzPaint(sh){const one=async(cv,id,view,fit)=>{const r=PZP.map&&PZP.map.get(id);if(!cv||!r)return;const img=await pzImg(PZP.src(id));pzDraw(cv,img,r.lm,view,fit,sh.lines)};
+ try{if(sh.type==='pzv'){const x=S.posture.find(y=>y.id===sh.id);await one($('pzcv'),sh.id,x.view)}else for(const k of ['a','b'])await one($('pz_'+k),sh[k],sh.view,{w:480,h:960})}catch(e){toast('Não foi possível abrir a foto')}}
+/* ====== v1.18: evolução por zona do corpo ======
+   Só conta como mudança o que passa a margem de erro. Fotografias: 6° de lado e 2° de frente, o erro de reposicionamento em pessoas saudáveis (Dunk 2005). Cintura: 2 cm, o erro de quem se mede sozinho (Barrios 2016).
+   As outras margens (% da altura, repetições, segundos, cm) são escolha da app.
+   Cada medida: [origem, chave, margem, sentido, nome, unidade]. Sentido: 0 = melhor perto de zero, 1 = melhor a subir, -1 = melhor a descer, 2 = só informa. */
+const ZONAS=[['cabeca','Cabeça e pescoço',[['side','neck',6,0,'Cabeça à frente do ombro','°'],['front','headTilt',2,0,'Cabeça inclinada','°'],['t','wall',2,-1,'Nuca à parede','cm']],'mob'],
+ ['ombros','Ombros',[['side','shOff',5,0,'Ombro à frente ou atrás do tornozelo','% da altura'],['front','shTilt',2,0,'Ombros desnivelados','°']],'mob'],
+ ['bracos','Peito e braços',[['t','pushups',2,1,'Flexões','rep']],'forca'],
+ ['costas','Costas',[['t','pullups',2,1,'Elevações','rep']],'forca'],
+ ['tronco','Tronco',[['side','trunk',6,0,'Tronco inclinado','°'],['front','shift',3,0,'Tronco desviado para o lado','% da altura']],'mob'],
+ ['abdomen','Abdómen',[['t','plank',5,1,'Prancha','s']],'forca'],
+ ['cintura','Cintura',[['t','waist',2,2,'Perímetro','cm']],''],
+ ['bacia','Bacia',[['side','hipOff',5,0,'Anca à frente ou atrás do tornozelo','% da altura'],['front','hipTilt',2,0,'Bacia desnivelada','°']],'mob'],
+ ['joelhos','Joelhos',[['side','kneeOff',5,0,'Joelho à frente ou atrás do tornozelo','% da altura']],'mob'],
+ ['pernas','Pernas e tornozelos',[['t','kneeR',2,1,'Joelho à parede, pé direito','cm'],['t','kneeL',2,1,'Joelho à parede, pé esquerdo','cm'],['t','reach',3,1,'Chegar aos pés','cm']],'mob']];
+const ZST={pior:['#ef5350','Piorou'],talvez:['#ffb300','Confirmar'],mudou:['#ffb300','Aumentou'],melhor:['#4caf50','Melhorou'],igual:['#8a8a8a','Sem mudança'],nada:['#444','Falta comparar']};
+const byDate=a=>[...a].sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')));
+/* a: valores por ordem de data. Compara o último com o anterior e com o primeiro, para apanhar também mudanças lentas */
+function zTrend(a,mg,dir,ok){const n=a.length;if(n<2)return {st:'nada'};
+ const f=a[0],p=a[n-2],l=a[n-1],bad=(x,y)=>dir===0?Math.abs(y)-Math.abs(x):dir===1?x-y:y-x,lim=x=>dir===1?Math.max(mg,Math.abs(x)*.1):mg,w=x=>r1(bad(x,l))>=lim(x),b=x=>r1(bad(x,l))<=-lim(x);
+ if(dir===2)return {st:w(p)||w(f)?'mudou':'igual',ref:w(p)?p:f};
+ if(w(p)||w(f)){if(ok&&ok(l))return {st:'igual',ref:w(p)?p:f};return {st:n>2&&w(f)&&r1(bad(f,p))>=lim(f)?'pior':'talvez',ref:w(p)?p:f}}
+ return b(f)||b(p)?{st:'melhor',ref:b(f)?f:p}:{st:'igual',ref:f}}
+function zones(){const T=byDate(S.tests||[]);return ZONAS.map(([id,n,ms,cat])=>{const m=ms.map(([src,k,mg,dir,mn,u])=>{const src2=src==='t'?T.map(x=>[testVal(x,k),x.date]):pzList(src).map(x=>[num(x.m[k]),x.date]),a=src2.filter(x=>x[0]!=null);
+   const lim=src==='t'?null:PZD[src].find(x=>x[0]===k)[4],r=zTrend(a.map(x=>x[0]),mg,dir,lim?v=>pzLvl(v,lim)[0]==='ok':null);return {...r,src,k,n:mn,u,last:a.length?a[a.length-1][0]:null,date:a.length?a[a.length-1][1]:''}});
+  return {id,n,cat,m,st:['pior','talvez','mudou','melhor','igual','nada'].find(s=>m.some(x=>x.st===s))}})}
+const zAlerts=()=>zones().filter(z=>['pior','talvez','mudou'].includes(z.st));
+function zText(x){const v=`${x.n}: passou de ${fmtKg(x.ref)} para ${fmtKg(x.last)} ${x.u}.`;return x.st==='mudou'?v+' Se não era o teu objetivo, confirma com nova medição, à mesma hora do dia.':x.st==='pior'?v+' Já se via na avaliação anterior.':v+(x.src==='t'?' Pode ser cansaço: repete o teste descansado.':' Pode ser da pose: tira outra foto para confirmar.')}
+function bodySVG(Z){const c=id=>ZST[Z.find(z=>z.id===id).st][0],r=(id,x,y,w,h,q)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c(id)}"/>`;
+ return `<svg viewBox="0 0 120 250" style="width:104px;flex:none" aria-hidden="true"><g stroke="#161616" stroke-width="2"><circle cx="60" cy="20" r="15" fill="${c('cabeca')}"/>${r('cabeca',53,34,14,12,3)}${r('costas',33,56,54,46,12)}${r('bracos',17,56,15,68,7)}${r('bracos',88,56,15,68,7)}${r('bracos',40,60,40,22,8)}${r('ombros',22,45,76,13,6)}${r('tronco',40,83,40,14,4)}${r('abdomen',41,98,38,18,5)}${r('cintura',40,117,40,9,4)}${r('bacia',37,127,46,17,7)}${r('pernas',38,145,20,40,7)}${r('pernas',62,145,20,40,7)}${r('joelhos',39,186,18,13,6)}${r('joelhos',63,186,18,13,6)}${r('pernas',40,200,16,42,7)}${r('pernas',64,200,16,42,7)}</g></svg>`}
+function zoneCard(){const Z=zones(),A=Z.filter(z=>['pior','talvez','mudou'].includes(z.st));if(!(S.posture||[]).length&&!(S.tests||[]).length)return '';
+ const li=z=>`<div style="border-top:1px solid #333;padding:7px 0"><b class="sm">${z.n}</b>${z.m.filter(x=>x.last!=null).map(x=>`<div class="row sm" style="justify-content:space-between;flex-wrap:nowrap"><span class="mu">${x.n}</span><span style="text-align:right">${x.ref!=null?fmtKg(x.ref)+' → ':''}<b>${fmtKg(x.last)}</b> ${x.u} <span style="color:${x.st==='nada'?'var(--mu)':ZST[x.st][0]}">${ZST[x.st][1]}</span></span></div>`).join('')||'<div class="mu sm">Ainda sem medidas.</div>'}</div>`;
+ return `<div class="card ${A.length?'warn':''}" id="zonas"><h2>Evolução por zona do corpo</h2><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:16px">${bodySVG(Z)}<div class="grow" style="min-width:0">${Z.map(z=>`<div class="row sm" style="justify-content:space-between;gap:4px;padding:2.5px 0"><span>${z.n}</span><b style="color:${z.st==='nada'?'var(--mu)':ZST[z.st][0]}">${ZST[z.st][1]}</b></div>`).join('')}</div></div>
+ ${A.map(z=>`<div class="zal" style="border-top:1px solid #6b5320;padding:9px 0"><b>${z.n}: ${z.st==='pior'?'a piorar':z.st==='mudou'?'aumentou':'possível alerta'}</b>${z.m.filter(x=>['pior','talvez','mudou'].includes(x.st)).map(x=>`<p class="sm">${zText(x)}</p>`).join('')}${z.cat?`<button class="sm" data-act="cat" data-v="${z.cat}">Ver treinos de ${z.cat==='forca'?'força':'mobilidade'}</button>`:''}</div>`).join('')}
+ <details class="sm" style="margin-top:8px"><summary>Medidas de cada zona</summary>${Z.map(li).join('')}</details>
+ <details class="sm" style="margin-top:8px"><summary>Como se decide e até onde confiar</summary><p>A app compara a última avaliação com a anterior e com a primeira. Só avisa quando a diferença passa a margem de erro e a medida já não está dentro do esperado. Se for a primeira vez, pede para confirmar. Só diz “a piorar” se se repetir.</p>
+ <p><b>Postura, pelas fotos.</b> A evidência é mista. Medir pela fotografia dá resultados consistentes em muitos estudos, mas a mesma pessoa muda de pose de um dia para o outro: em média, até 6° de lado e 2° de costas. São essas as margens usadas para os ângulos. As margens em % da altura são escolha da app.</p>
+ <p><b>Força, mobilidade e cintura, pelos testes.</b> A margem da cintura (2 cm) vem do erro de quem se mede sozinho. As outras são escolha da app: pelo menos 10% e 2 repetições, 5 segundos, ou 2 a 3 cm.</p>
+ <p><b>Músculo e gordura.</b> A app não os calcula pelas fotos, porque não seria fiável. Para isso usa a fita na cintura, os testes de força e os teus olhos, em “Comparar fotografias”.</p>
+ <p>Isto não é um diagnóstico. Com dor, dormência ou uma mudança repentina, fala com um profissional de saúde.</p>
+ <p class="why" style="border:0;padding:0">Fontes: ${[['Dunk 2005','16096037'],['Dunk 2004','14970809'],['Karbalaeimahdi 2025','41398198'],['Barrios 2016','27145829']].map(([n,i])=>`<a target="_blank" rel="noopener" style="color:var(--acc)" href="https://pubmed.ncbi.nlm.nih.gov/${i}/">${n}</a>`).join(' · ')}</p></details></div>`}
+/* junta a fotografia a uma avaliação antiga, sem mexer nos números */
+async function pzAttach(file,id){const x=S.posture.find(y=>y.id===id);if(!x)return;toast('A preparar a foto…');const url=URL.createObjectURL(file);
+ try{const img=await pzImg(url);let lm=null;try{const r=(await poseModel()).detect(img);lm=r&&r.landmarks&&r.landmarks[0]?pzLm(r.landmarks[0]):null}catch(e){}
+  await PZP.put(id,{blob:await pzShrink(img),lm,date:x.date,view:x.view,m:x.m});render();if(ui.sheet&&ui.sheet.type==='pzv'&&ui.sheet.id===id)sheet();toast('Foto guardada')}
+ catch(e){info('Não foi possível guardar a foto','Tenta outra vez ou escolhe outra foto. Os números continuam guardados.')}finally{URL.revokeObjectURL(url)}}
 function pzRows(view,m){return PZD[view].map(([k,n,u,d,t])=>{const l=pzLvl(m[k],t);return `<div style="border-top:1px solid #333;padding:6px 0"><div class="row" style="justify-content:space-between"><b class="sm">${n}</b><span class="sm"><b>${fmtKg(m[k])}</b> ${u} <span style="color:${l[1]}">● ${l[2]}</span></span></div>${d?`<span class="mu sm">${esc(d)}</span>`:''}</div>`}).join('')}
 async function pzAnalyse(file,view){ui.sheet={type:'posture',view,state:'loading'};sheet();
  try{const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();let pm;try{pm=await poseModel()}catch(e){ui.sheet={type:'posture',view,state:'nomodel',err:String(e&&e.message||e)};sheet();URL.revokeObjectURL(url);return}
   const r=pm.detect(img),lm=r&&r.landmarks&&r.landmarks[0];if(!lm){ui.sheet={type:'posture',view,state:'noperson'};sheet();URL.revokeObjectURL(url);return}
-  const m=pzMetrics(lm,img.width,img.height,view);ui.sheet={type:'posture',view,state:'done',m};sheet();const cv=$('pzcv');if(cv)pzDraw(cv,img,lm,view);URL.revokeObjectURL(url)}
+  const m=pzMetrics(lm,img.width,img.height,view),blob=await pzShrink(img).catch(()=>null);ui.sheet={type:'posture',view,state:'done',m,blob,lm:pzLm(lm)};sheet();const cv=$('pzcv');if(cv)pzDraw(cv,img,lm,view);URL.revokeObjectURL(url)}
  catch(e){ui.sheet={type:'posture',view,state:'error',err:String(e&&e.message||e)};sheet()}}
 function postureSheet(sh){const vn=sh.view==='side'?'de lado':'de frente';let b='';
  if(sh.state==='loading')b=`<p>A analisar a foto ${vn}… Na primeira vez descarrega o modelo (cerca de 20 MB) e pode demorar.</p>`;
  else if(sh.state==='nomodel')b=`<p>Não foi possível carregar a análise neste sítio.</p><p class="mu sm">Abre a app no Chrome pelo link do GitHub (https://brunokrd-a11y.github.io/Dojo-kick-/) e tenta outra vez.</p>`;
  else if(sh.state==='noperson')b=`<p>Não encontrei uma pessoa inteira na foto.</p><p class="mu sm">Tira outra com o corpo todo visível, da cabeça aos pés, com boa luz.</p>`;
  else if(sh.state==='error')b=`<p>A análise falhou.</p><p class="mu sm">${esc(sh.err||'')}</p>`;
- else b=`<canvas id="pzcv" style="width:100%;border-radius:12px;background:#000"></canvas>${pzRows(sh.view,sh.m)}<p class="mu sm">Estimativa a partir de uma foto, não é um diagnóstico. Os limites a verde, amarelo e vermelho são indicativos; o mais útil é comparares contigo próprio ao longo do tempo. A foto não é guardada nem enviada: só os números.</p><button class="pri wide" data-act="pzSave">Guardar resultado</button>`;
+ else b=`<canvas id="pzcv" style="width:100%;border-radius:12px;background:#000"></canvas>${pzRows(sh.view,sh.m)}<p class="mu sm">Estimativa a partir de uma foto, não é um diagnóstico. Os limites a verde, amarelo e vermelho são indicativos; o mais útil é comparares contigo próprio ao longo do tempo.</p><label>Data da foto<input id="pzdate" type="date" value="${today()}" max="${today()}"></label><label><input type="checkbox" id="pzkeep" checked> Guardar também a foto, para comparar mais tarde. Fica só neste telemóvel e não é enviada.</label><button class="pri wide" data-act="pzSave">Guardar</button>`;
  return `<div class="modal"><div><h2>Avaliação postural ${vn}</h2>${b}<div class="row" style="margin-top:8px"><button class="grow" data-act="closeSheet">${sh.state==='done'?'Descartar':'Fechar'}</button>${sh.state!=='loading'?`<label class="fbtn grow">Outra foto<input type="file" accept="image/*" data-act="pzFile" data-v="${sh.view}"></label>`:''}</div></div></div>`}
-function postureCard(){const L=S.posture||[];const hist=v=>{const a=L.filter(x=>x.view===v);if(!a.length)return '';const f=a[0].m,l=a[a.length-1].m;return `<h3>${v==='side'?'De lado':'De frente'} · ${a.length} ${a.length===1?'avaliação':'avaliações'}</h3>${PZD[v].slice(0,v==='side'?2:4).map(([k,n,u,,t])=>`<div class="row" style="justify-content:space-between"><span class="sm">${n}</span><span class="sm">${a.length>1?fmtKg(f[k])+' → ':''}<b style="color:${pzLvl(l[k],t)[1]}">${fmtKg(l[k])}</b> ${u}</span></div>`).join('')}`};
- return `<div class="card" id="pz"><h2>Avaliação postural (IA)</h2><p class="mu sm">Tira uma foto de corpo inteiro: telemóvel à altura da anca, a 2 ou 3 metros, roupa justa, de pé e descontraído, a olhar em frente. Pede ajuda a alguém ou usa o temporizador da câmara. A análise é feita no telemóvel e a foto não sai dele.</p>${hist('side')}${hist('front')}<div class="row"><label class="fbtn pri grow">📷 De lado<input type="file" accept="image/*" data-act="pzFile" data-v="side"></label><label class="fbtn grow">📷 De frente<input type="file" accept="image/*" data-act="pzFile" data-v="front"></label></div></div>`}
+function postureCard(){const hist=v=>{const a=pzList(v);if(!a.length)return '';const f=a[0].m,l=a[a.length-1].m;return `<h3>${v==='side'?'De lado':'De frente'} · ${a.length} ${a.length===1?'avaliação':'avaliações'}</h3>${PZD[v].slice(0,v==='side'?2:4).map(([k,n,u,,t])=>`<div class="row" style="justify-content:space-between"><span class="sm">${n}</span><span class="sm">${a.length>1?fmtKg(f[k])+' → ':''}<b style="color:${pzLvl(l[k],t)[1]}">${fmtKg(l[k])}</b> ${u}</span></div>`).join('')}<div class="pzs">${[...a].reverse().map(x=>`<button data-act="pzOpen" data-v="${esc(x.id)}" data-pzt="${esc(x.id)}" aria-label="Avaliação de ${fmt(x.date)}"><i></i>${fmt(x.date)}</button>`).join('')}</div><button class="wide" data-act="pzCmp" data-pzcmp="${v}" data-v="${v}" hidden>Comparar fotografias ${pzView(v)}</button>`};
+ return `<div class="card" id="pz"><h2>Avaliação postural (IA)</h2><p class="mu sm">Tira uma foto de corpo inteiro: telemóvel à altura da anca, a 2 ou 3 metros, roupa justa, de pé e descontraído, a olhar em frente. Pede ajuda a alguém ou usa o temporizador da câmara. A análise é feita no telemóvel e as fotos ficam guardadas só nele. Não vão na cópia de segurança.</p>${hist('side')}${hist('front')}<div id="pzorf"></div><div class="row" style="margin-top:12px"><label class="fbtn pri grow">📷 De lado<input type="file" accept="image/*" data-act="pzFile" data-v="side"></label><label class="fbtn grow">📷 De frente<input type="file" accept="image/*" data-act="pzFile" data-v="front"></label></div></div>`}
 function evoCards(){const L=S.tests||[],f=L[0],l=L[L.length-1];
  let tt=`<div class="card" id="evo"><h2>Testes de evolução</h2><p class="mu sm">Uma vez por mês, ao fim de um dia de descanso. Medem força, resistência, condição cardiorrespiratória, mobilidade e postura.</p>`;
  if(L.length){const rows=[...TESTS.filter(t=>t[0]!=='hrEnd'&&t[0]!=='hrAfter').slice(0,4),['hrRec','Descida da pulsação em 1 min','bpm',1],...TESTS.filter(t=>!['pushups','pullups','plank','rope','hrEnd','hrAfter'].includes(t[0]))].filter(t=>L.some(x=>testVal(x,t[0])!=null));
@@ -1543,7 +1626,7 @@ function evoCards(){const L=S.tests||[],f=L[0],l=L[L.length-1];
  const wk={};for(const s of S.sessions)if(s.load){const w=weekStart(parse(s.date));wk[w]=(wk[w]||0)+s.load}const ws=Object.keys(wk).sort().slice(-8),mx=Math.max(1,...ws.map(w=>wk[w]));
  const rp=S.sessions.filter(s=>s.rpe).slice(-10);
  const ld=ws.length?`<div class="card"><h2>Carga de treino</h2><p class="mu sm">Esforço (1 a 10) × minutos, por semana. Subidas bruscas aumentam o risco de lesão e de cansaço.</p>${ws.map(w=>`<div class="row"><span class="mu sm" style="width:64px">${fmt(w).slice(0,6)}</span><div class="bar grow"><i style="width:${wk[w]/mx*100}%"></i></div><span class="sm">${wk[w]}</span></div>`).join('')}<p class="mu sm">Esforço médio dos últimos ${rp.length} treinos: <b>${fmtKg(rp.reduce((a,s)=>a+s.rpe,0)/rp.length)}</b>/10 · nível atual ${S.profile.level}/5.</p></div>`:'';
- return tt+postureCard()+ld+fz}
+ return tt+zoneCard()+postureCard()+ld+fz}
 function testsSheet(){const L=S.tests||[],l=L[L.length-1];return `<div class="modal"><div><h2>Testes de evolução</h2><p class="mu sm">Aquece 5 minutos antes. Faz os que conseguires; podes deixar campos vazios. Faz sempre da mesma forma para poderes comparar.</p>${TESTS.map(t=>`<label>${esc(t[1])} <span class="mu">(${t[2]})</span><input id="tv_${t[0]}" inputmode="decimal" placeholder="${l&&l.v[t[0]]!=null?'último: '+fmtKg(l.v[t[0]]):''}"><span class="mu sm" style="display:block;font-weight:400">${esc(t[4])}</span></label>`).join('')}<div class="row"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="testSave">Guardar testes</button></div></div></div>`}
 function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
  const exs=sh.exs||[],strength=exs.length>0,kick=sh.combo?sh.combo.some(x=>x.cat==='kick'||x.cat==='cond'):!strength&&sh.cat!=='mob';
@@ -1568,6 +1651,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='path')m.innerHTML=pathSheet();
  if(sh.type==='tests')m.innerHTML=testsSheet();
  if(sh.type==='posture')m.innerHTML=postureSheet(sh);
+ if(sh.type==='pzv'||sh.type==='pzc'){m.innerHTML=sh.type==='pzv'?pzOpenSheet(sh):pzCmpSheet(sh);pzPaint(sh)}
  if(sh.type==='kit')m.innerHTML=kitSheet(sh);
  if(sh.type==='combo')m.innerHTML=comboSheet(sh);
  if(sh.type==='prev')m.innerHTML=prevSheet(sh);
@@ -1587,6 +1671,7 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
 const IDB={db:null,open(){return new Promise((ok,no)=>{if(this.db)return ok(this.db);const r=indexedDB.open('dojokick',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>{this.db=r.result;ok(this.db)};r.onerror=()=>no(r.error)})},
  async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('v','readwrite');t.objectStore('v').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})},
  async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('v').objectStore('v').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+ async keys(){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('v').objectStore('v').getAllKeys();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
  async del(k){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('v','readwrite');t.objectStore('v').delete(k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}};
 
 /* ====== Dialogos da app (sem confirm/alert do navegador) ====== */
@@ -1651,7 +1736,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'goalsSave':{const sh=ui.sheet;if(!sh.g.length){info('Escolhe um objetivo','Escolhe pelo menos um objetivo para a app poder sugerir os treinos.');break}if(!sh.av.some(x=>x>0)){info('Sem tempo disponível','Marca pelo menos um dia com minutos de treino.');break}S.profile.goals=sh.g;S.profile.avail=sh.av;save();ui.sheet=null;sheet();ui.mins=null;ui.focus=null;ui.tab='hoje';render();toast('Objetivos guardados');break}
  case 'testSnooze':{const d=new Date();d.setDate(d.getDate()+3);S.profile.testSnooze=ymd(d);save();render();toast('Lembro-te daqui a 3 dias');break}
  case 'skipTests':{ui.skipTests=true;render();break}
- case 'pzSave':{const sh=ui.sheet;S.posture=S.posture||[];S.posture.push({id:uid(),date:today(),view:sh.view,m:sh.m});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Avaliação guardada');break}
+ case 'pzSave':{const sh=ui.sheet;if(sh.busy)break;const date=$('pzdate').value||today(),keep=$('pzkeep').checked;if(date>today()){info('Data no futuro','Escolhe a data em que tiraste a foto.');break}sh.busy=true;
+  const x={id:uid(),date,view:sh.view,m:sh.m};let ok=!keep;if(keep&&sh.blob&&!BLOCKED)try{await PZP.put(x.id,{blob:sh.blob,lm:sh.lm,date,view:x.view,m:x.m});ok=true}catch(e){}
+  S.posture=S.posture||[];S.posture.push(x);save();ui.sheet=null;sheet();ui.tab='registo';render();if(ok){const n=zAlerts().filter(z=>z.m.some(y=>y.src===x.view&&y.st!=='igual'&&y.st!=='melhor'&&y.st!=='nada')).length;toast('Avaliação guardada'+(n?' · '+plural(n,'zona a acompanhar','zonas a acompanhar'):''))}else info('A foto não ficou guardada','Os números ficaram. O telemóvel pode estar sem espaço, ou o navegador em modo privado.');break}
+ case 'pzOpen':{await PZP.load().catch(()=>{});ui.sheet={type:'pzv',id:v,lines:true};sheet();break}
+ case 'pzCmp':{const L=pzWith(v);if(L.length<2)break;ui.sheet={type:'pzc',view:v,a:L[0].id,b:L[L.length-1].id,lines:true};sheet();break}
+ case 'pzLines':{ui.sheet.lines=!ui.sheet.lines;const el=$('modal').querySelector('.modal>div'),y=el.scrollTop;sheet();$('modal').querySelector('.modal>div').scrollTop=y;break}
+ case 'pzDelPh':{const id=ui.sheet.id;if(!await ask('Apagar esta foto?','Apagar','Os números da avaliação ficam. A foto é removida da app e não se recupera.'))break;await PZP.del(id);render();sheet();break}
+ case 'pzDel':{const id=ui.sheet.id;if(!await ask('Apagar esta avaliação?','Apagar','Apaga os números e a foto, se houver.'))break;S.posture=S.posture.filter(x=>x.id!==id);save();await PZP.del(id).catch(()=>{});ui.sheet=null;sheet();render();break}
+ case 'pzOrfBack':{for(const [id,r] of pzOrphans())S.posture.push({id,date:r.date,view:r.view,m:r.m});save();render();toast('Avaliações recuperadas');break}
+ case 'pzOrfDel':{const l=pzOrphans();if(!await ask(l.length===1?'Apagar esta fotografia?':'Apagar estas '+l.length+' fotografias?','Apagar','Não se recuperam.'))break;for(const [id] of l)await PZP.del(id);render();break}
  case 'testSave':{const shot=gameShot(),v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});S.profile.testSnooze='';ui.skipTests=false;save();ui.sheet=null;sheet();ui.tab='registo';render();const x=celebrate(shot,{title:'Testes de evolução'});if(x!==null)toast('Testes guardados'+x);break}
  case 'runNew':runOpen();break;
  case 'runEdit':runOpen(v);break;
@@ -1709,6 +1803,8 @@ document.addEventListener('change',async e=>{const t=e.target.closest('[data-act
  if(a==='coF'||a==='coM'){const sh=ui.sheet;if(sh&&sh.type==='combo'){if(a==='coF')sh.f[+t.dataset.v]=t.value;else sh.m[+t.dataset.v]=Number(t.value);sheet()}return}
  if(a==='manVid'){const sh=ui.sheet;if(sh&&sh.type==='manual'){manRead();const v=vidOf(sh.vid);if(!sh.own&&v)sh.mins=v.mins||30;sheet()}return}
  if(a==='avSel'){if(ui.sheet&&ui.sheet.av)ui.sheet.av[+t.dataset.v]=Number(t.value);return}
+ if(a==='pzAdd'){const f=t.files&&t.files[0];t.value='';if(f)pzAttach(f,t.dataset.v);return}
+ if(a==='pzSel'){ui.sheet[t.dataset.v]=t.value;sheet();return}
  if(a==='pzFile'){const f=t.files&&t.files[0];t.value='';if(f)pzAnalyse(f,t.dataset.v);return}
  if(a==='setBelt'){if(p.belt!==t.value)p.prevClasses=0;p.belt=t.value;save();render()}
  else if(a==='prevClasses'){const n=Math.floor(Number(t.value));p.prevClasses=n>=0&&n<=500?n:0;save();render()}

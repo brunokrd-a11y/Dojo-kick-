@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.18 — 26/12/2026
+- Fotografias da avaliação postural: ficam guardadas no aparelho, com histórico por data e vista. Dá para escolher a data da foto, para não a guardar, e para juntar a foto a avaliações antigas, que só tinham números.
+- Comparar duas datas lado a lado, com o corpo do mesmo tamanho nas duas, com ou sem linhas, e a mudança de cada medida.
+- Evolução por zona do corpo, com alertas: cruza as fotografias com os testes de evolução. Só avisa acima da margem de erro e pede confirmação antes de dizer que piorou. Não estima músculo nem gordura pela foto.
+- As fotografias não vão na cópia de segurança. Ao guardar, perdem os dados escondidos do ficheiro (como o local). Se os registos forem substituídos por uma cópia, a app deixa recuperar ou apagar as que sobram.
+- O esquema continua a ser o 1: as fotografias ficam no IndexedDB `dojokick`, com a chave `pz:` e o id da avaliação.
+
 ## 1.17 — 26/12/2026
 - Ver os exercícios de um treino sem o começar: no treino de hoje, no próximo treino, nos dois treinos seguidos e nas aulas guiadas (completa e curta). A lista junta as séries do mesmo exercício e tem aquecimento, treino e calma.
 - Tocar num exercício mostra o movimento e as indicações, e voltar leva ao mesmo sítio da lista.
