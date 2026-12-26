@@ -171,13 +171,13 @@ const UNI={calfWall:1,hipFlexor:1,hamstring:1,thorRot:1,chest:1};
 let BDAY=null;
 function weekIdx(d){const x=d||BDAY||new Date();return Math.floor((Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5+3)/7)}
 const rot=(a,k)=>a.map((_,i)=>a[(i+(k%a.length)+a.length)%a.length]);
-function strengthPlan(v,d,kit=KITALL){const pri=prioEx('forca'),blk=Math.floor(weekIdx(d)/2)%2,used=[];return SLOTS[v].map(([main,alt])=>{let o=main.filter(x=>canDo(x,kit));if(!o.length)o=alt;const f=o.filter(x=>!used.includes(x));if(f.length)o=f;const id=pri.find(x=>o.includes(x))||o[Math.min(blk,o.length-1)];used.push(id);return id})}
+function strengthPlan(v,d,kit=KITALL){const pri=[...prioEx('forca'),...goalEx('forca')],blk=Math.floor(weekIdx(d)/2)%2,used=[];return SLOTS[v].map(([main,alt])=>{let o=main.filter(x=>canDo(x,kit));if(!o.length)o=alt;const f=o.filter(x=>!used.includes(x));if(f.length)o=f;const id=pri.find(x=>o.includes(x))||o[Math.min(blk,o.length-1)];used.push(id);return id})}
 const approach=id=>EX[id].load?['Aproximação: '+EX[id].n+' leve','Faz 5–8 repetições com pouco peso para preparar o primeiro exercício.']:NEED[id]?['Aproximação: '+EX[id].n,'Suspende-te na barra e puxa só as omoplatas para baixo, 5–8 vezes.']:['Aproximação: '+EX[id].n+' devagar','Faz 5–8 repetições lentas, sem chegar ao cansaço.'];
 function wstep(kind,secs,label,cue,img,x){return Object.assign({kind,secs,label,cue,img},x||{})}
 function buildStrength(mins,v,level,kit=KITALL){
  const total=Math.round(mins*60),prep=5,warm=mins<=5?45:mins<=10?60:mins<=20?120:180,minCool=30;
  const ex=strengthPlan(v,null,kit),pairs=[[ex[0],ex[1]],[ex[2],ex[3]],[ex[4],ex[5]]];
- const W=40,PR=30,PLN=planoOf(kit);let RR=level<=2?60:level===3?75:90;const avail=total-prep-warm-minCool;
+ const W=40,PR=30,PLN=planoOf(kit),dica=goalDica();let RR=level<=2?60:level===3?75:90;const avail=total-prep-warm-minCool;
  const r=[0,0,0],cost=()=>{const n=r[0]+r[1]+r[2];return n?n*(2*W+PR+RR)-RR:0};
  for(const [i,tgt] of [[0,1],[0,2],[1,1],[1,2],[2,1],[2,2],[0,3],[1,3],[2,3]]){if(r[i]!==tgt-1)continue;r[i]++;if(cost()>avail){r[i]--}}
  if(!r[0])r[0]=1;
@@ -188,7 +188,7 @@ function buildStrength(mins,v,level,kit=KITALL){
  steps.push(wstep('warm',ap,...approach(ex[0]),ex[0],{ex:ex[0]}));
  let k=0;
  pairs.forEach((pr,pi)=>{for(let s=1;s<=r[pi];s++){
-  pr.forEach((id,j)=>{const e=EX[id];k++;steps.push(wstep('work',W,e.n,(plDose(PLN,id)||e.rx)+' · '+e.c[0]+' Toca em Feito quando acabares a série.',id,{ex:id,set:s,sets:r[pi],round:k}));
+  pr.forEach((id,j)=>{const e=EX[id];k++;steps.push(wstep('work',W,e.n,(plDose(PLN,id)||e.rx)+' · '+e.c[0]+' Toca em Feito quando acabares a série.'+dica,id,{ex:id,set:s,sets:r[pi],round:k}));
    steps.push(j===0?wstep('rest',PR,'Troca para '+EX[pr[1]].n,'Prepara o próximo exercício.',pr[1]):wstep('rest',RR,'Descanso','Respira fundo e bebe água. Antes da próxima série: quantas repetições te sobraram?','calm'))})}});
  steps.pop();
  const nw=steps.filter(s=>s.kind==='work').length;steps.forEach(s=>{if(s.kind==='work')s.rounds=nw});
@@ -199,7 +199,7 @@ const mobList=kit=>MOBX.filter(x=>canDo(x,kit));
 function buildMobility(mins,level,kit=KITALL){
  const total=Math.round(mins*60),prep=5,warm=mins<=5?30:60,cool=30,H=30,T=10;
  const steps=[{kind:'prep',secs:prep,label:'Prepara-te',cue:'Respira devagar. Sem dor: só tensão confortável.',img:'calm'},wstep('warm',warm,'Saltar à corda (muito leve)','Só para aquecer o corpo antes de alongar.','rope',{ex:'rope'})];
- let avail=total-prep-warm-cool;const pick=prioEx('mob').filter(x=>canDo(x,kit)),list=[...pick,...rot(mobList(kit),Math.floor((BDAY?+BDAY:Date.now())/864e5)).filter(x=>!pick.includes(x))];let i=0,k=0;
+ let avail=total-prep-warm-cool;const pick=[...new Set([...prioEx('mob'),...goalEx('mob')])].filter(x=>canDo(x,kit)),list=[...pick,...rot(mobList(kit),Math.floor((BDAY?+BDAY:Date.now())/864e5)).filter(x=>!pick.includes(x))];let i=0,k=0;
  while(avail>=H+T||k<2){const id=list[i%list.length];i++;const e=EX[id];for(let s=1;s<=2;s++){if(avail<H&&k>=2)break;k++;steps.push(wstep('work',H,e.n+(UNI[id]?(s===1?' · lado direito':' · lado esquerdo'):''),e.rx+' · '+e.c[1],id,{ex:id,set:s,sets:2,round:k}));avail-=H;if(avail>=T+H){steps.push(wstep('rest',T,'Muda de posição','',id));avail-=T}}}
  if(steps.at(-1).kind==='rest')steps.pop();
  steps.forEach(s=>{if(s.kind==='work')s.rounds=k});
@@ -258,6 +258,8 @@ const LW=[
  {id:'fB',cat:'forca',type:'pairs',n:'Força B (plano da semana)',d:'O treino de quarta-feira: 3 pares de exercícios, corpo inteiro. Muda de 2 em 2 semanas.',img:'deadlift',plan:'B',sets:2,rr:75,cool:2},
  {id:'fSup',cat:'forca',type:'pairs',n:'Parte de cima e postura',d:'Costas, peito e ombros, com exercícios para a postura.',img:'row',pairs:[['pullup','pushup'],['row','ohp'],['reverseFly','chinTuck']],sets:3,rr:75,cool:2},
  {id:'fInf',cat:'forca',type:'pairs',n:'Pernas e anca para pontapés',d:'Pernas, glúteos e abdominais para pontapés mais fortes e estáveis.',img:'lunge',pairs:[['gobletSquat','hangKnee'],['rdl','plank'],['lunge','donkey']],sets:3,rr:75,cool:2},
+ {id:'gl15',cat:'forca',type:'pairs',n:'Glúteos sem material',d:'Ponte numa perna, afundos e extensão de anca, com o peso do corpo. Abdominais pelo meio para descansar os glúteos.',img:'bridge1',pairs:[['bridge1','deadBug'],['lungeBw','plank'],['donkey','superman']],sets:2,rr:45,cool:1},
+ {id:'gl30',cat:'forca',type:'pairs',n:'Glúteos com pesos',d:'Peso morto, ponte com barra e afundos, com peito e costas pelo meio para descansar as pernas.',img:'bridge',pairs:[['deadlift','pushup'],['bridge','row'],['lunge','plank']],sets:3,rr:75,cool:2},
  {id:'f30',cat:'forca',type:'pairs',n:'Força completa',d:'3 pares com 3 séries: o treino mais completo para meia hora.',img:'deadlift',pairs:[['deadlift','pullup'],['lunge','ohp'],['floorPress','row']],sets:3,rr:90,cool:3},
  {id:'f45',cat:'forca',type:'pairs',n:'Força com descanso longo',d:'4 pares, 3 séries e descansos de 2 minutos para cargas mais pesadas.',img:'deadlift',pairs:[['deadlift','pullup'],['gobletSquat','ohp'],['floorPress','row'],['hangKnee','reverseFly']],sets:3,rr:120,W:45,cool:4},
  {id:'mo5',cat:'mob',type:'hold',mode:'mob',n:'Mobilidade de 5 minutos',d:'Para acordar o corpo ou antes de um treino curto.',img:'armCircle',secs:40,items:[['armCircle',1],['legSwing',1],['thorRot',1],['deepSquat',1]],warm:0},
@@ -346,7 +348,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.23',AKEY=KEY+'.auto';
+const APPV='1.24',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -490,7 +492,7 @@ function pickMissions(s,ref){const p=s.profile,ws=weekStart(parse(ref)),old=s.se
  const usual=w?n/w:2,days=Math.max(1,Math.min(p.goal,Math.ceil(usual)+1,weekCount(s.sessions,ref)+left));
  const last=[...old].sort((a,b)=>a.date.localeCompare(b.date)).pop(),hurt=last&&last.pain==='forte'&&last.date>=addDays(ref,-7);
  const main=(p.goals||[]).length?GOALS.find(x=>x[0]===p.goals[0]):null,sc={};
- for(const c of ['forca','mob','cond']){const l=old.filter(x=>sesCat(x)===c).map(x=>x.date).sort().pop(),gap=l?(parse(ws)-parse(l))/864e5:21;sc[c]=Math.min(3,gap/7);(p.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(G&&G[2][c])sc[c]+=[2,1.2,.6][i]*G[2][c]})}
+ for(const c of ['forca','mob','cond']){const l=old.filter(x=>sesCat(x)===c).map(x=>x.date).sort().pop(),gap=l?(parse(ws)-parse(l))/864e5:21;sc[c]=Math.min(3,gap/7);(p.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(G&&G[2][c])sc[c]+=([2,1.2,.6,.3,.15][i]||0)*G[2][c]})}
  const cat=hurt?'mob':Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0],twice=!hurt&&main&&main[2][cat]&&days>=3&&left>=4;
  const rc=s.classes.filter(c=>c.date<ws&&c.date>=addDays(ws,-28)).length;
  return [['dias',days],[cat,twice?2:1],rc?['aula',Math.max(1,Math.min(3,Math.round(rc/4)))]:['kick',!hurt&&days>=3&&left>=3?2:1]]}
@@ -842,14 +844,50 @@ function render(){
 }
 
 /* ====== v1.5: objetivos, disponibilidade e treino do dia ====== */
-const GOALS=[['exame','Passar no próximo exame',{kick:1}],['tecnica','Técnica de kickboxing',{kick:1}],['forca','Força',{forca:1}],['resist','Resistência e cardio',{cond:1}],['flex','Flexibilidade',{mob:1}],['postura','Postura',{mob:1}],['defin','Definição e peso',{forca:.7,cond:.7}]];
+/* v1.24: [id, nome, categorias, {g: grupo, d: o que muda, ex: exercícios que passam à frente, foco: treinos de kickboxing que aparecem mais, kw: treinos da lista, dica: junta-se às séries de força, ci}] */
+const GOALS=[
+ ['exame','Passar no próximo exame',{kick:1},{g:'kick',d:'Mais kickboxing. Perto do exame, o treino passa a ser a lista de técnicas.'}],
+ ['tecnica','Técnica de kickboxing',{kick:1},{g:'kick',d:'Mais kickboxing, a rodar por mãos, pernas, defesa e combinações.'}],
+ ['altos','Pontapés mais altos',{mob:.8,kick:.4},{g:'kick',d:'Mais mobilidade, com os alongamentos da coxa e da anca à frente. No kickboxing, mais treinos de pernas.',ex:['hamstring','hipFlexor','deepSquat'],foco:['pernas'],kw:['altos','pernas30','fl20','mo10'],
+  ci:['Alongar de forma continuada aumenta a flexibilidade atrás da coxa. Não encontrei estudos que meçam quanto isso sobe a altura dos pontapés.','Evidência boa para a flexibilidade',[['Medeiros 2016',27458757]]]}],
+ ['potencia','Golpes mais fortes',{forca:.8,kick:.5},{g:'kick',d:'Mais força de pernas, com peso morto e agachamento à frente. No kickboxing, mais treinos de mãos e de pernas.',ex:['deadlift','gobletSquat','squat','rdl','rdlDb','bridge1'],foco:['maos','pernas'],kw:['fInf','f45'],
+  ci:['Em pugilistas, quem tem mais força de pernas dá socos mais fortes. É uma associação: ainda não está provado que o treino de força seja a causa.','Evidência limitada',[['Beattie 2022',35836314],['Dunn 2022',32218063]]]}],
+ ['defesa','Defesa e contra-ataque',{kick:1},{g:'kick',d:'Mais kickboxing, com treinos de defesa e deslocamentos mais vezes.',foco:['defesa'],kw:['defesa'],
+  ci:['Atletas experientes de desportos de combate antecipam melhor os ataques e reagem mais depressa do que os menos experientes. Os reflexos contra um adversário treinam-se na escola, a pares: sozinho treinas o gesto.','Diferença bem medida, efeito do treino por provar',[['Zhang 2022',36389534]]]}],
+ ['combate','Ritmo de combate',{cond:.7,kick:.7},{g:'kick',d:'Divide-se entre condição física e kickboxing, com mais combinações e defesa.',foco:['combos','defesa'],kw:['combate','combate45','hiit'],
+  ci:['Em atletas de desportos de combate, os intervalos intensos melhoraram o fôlego e a potência em esforços repetidos.','Evidência boa',[['Yue 2025',40415789],['Vasconcelos 2020',31904713]]]}],
+ ['forca','Força',{forca:1},{g:'forca',d:'Mais treinos de força, de corpo inteiro.'}],
+ ['gluteos','Glúteos mais fortes',{forca:1},{g:'forca',d:'Mais treinos de força, com ponte, afundos e peso morto à frente, conforme o material. Entra no plano de melhoria com o teste “Ponte numa perna”.',ex:['bridge','deadlift','bridge1','lunge','lungeBw','rdlDb','rdl'],kw:['gl15','gl30','fInf'],
+  ci:['O treino de força faz crescer os glúteos (11 estudos). Numa comparação com 34 pessoas, ponte com carga e agachamento deram ganhos parecidos. Reforçar esta zona não mudou a posição da bacia nos estudos: por isso é um objetivo de força, separado da postura.','Evidência boa para os glúteos, sem efeito provado na postura da bacia',[['Krause Neto 2025',40276368],['Plotkin 2023',37877099],['Warneke 2024',38834878]]]}],
+ ['massa','Ganhar músculo',{forca:1.3},{g:'forca',d:'É o objetivo que mais puxa por treinos de força. Cada série acaba mais perto do limite.',kw:['f45','f30','pc30','ht30','el30'],dica:'Para ganhar músculo, acaba quando só conseguias fazer mais 1 ou 2.',
+  ci:['Mais séries por músculo por semana dão mais crescimento, e parar mais perto do limite também parece ajudar. Não é preciso falhar a última repetição. A alimentação também conta e a app não a acompanha.','Evidência boa para as séries, menos certa para o limite',[['Schoenfeld 2017',27433992],['Robinson 2024',38970765],['Refalo 2023',36334240]]]}],
+ ['defin','Definição e peso',{forca:.7,cond:.7},{g:'forca',d:'Divide-se entre força e condição física.'}],
+ ['resist','Resistência e cardio',{cond:1},{g:'corpo',d:'Mais condição física.'}],
+ ['flex','Flexibilidade',{mob:1},{g:'corpo',d:'Mais treinos de mobilidade e flexibilidade.'}],
+ ['postura','Postura',{mob:1},{g:'corpo',d:'Mais mobilidade. No plano de melhoria, cabeça e parte de cima das costas passam à frente.'}]];
+const GGR=[['kick','Kickboxing'],['forca','Força e corpo'],['corpo','Resistência e mobilidade']],GMAX=5;
+/* peso pela ordem de importância. Os 3 primeiros mantêm o peso de sempre; o 4.º e o 5.º somados valem menos do que o 3.º */
+const gW=i=>[3,2,1,.5,.25][i]||0;
+const myGoals=()=>(S.profile.goals||[]).map((k,i)=>({G:GOALS.find(x=>x[0]===k),w:gW(i)})).filter(o=>o.G);
+const goalEx=c=>[...new Set(myGoals().flatMap(o=>o.G[3].ex||[]).filter(id=>plCat(id)===c))];
+const goalFoco=f=>myGoals().reduce((s,o)=>s+((o.G[3].foco||[]).includes(f)?o.w:0),0);
+const goalKw=w=>myGoals().reduce((s,o)=>s+((o.G[3].kw||[]).includes(w.id)||(w.exam&&o.G[0]==='exame')?o.w:0),0);
+const goalDica=()=>myGoals().map(o=>o.G[3].dica).filter(Boolean).map(t=>' '+t).join('');
+const gLinks=ci=>`${esc(ci[0])} <span class="mu">${esc(ci[1])}: ${ci[2].map(([n,u])=>`<a href="${PM(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">${esc(n)}</a>`).join(', ')}.</span>`;
+/* na justificação do treino: o que os objetivos novos mudaram mesmo neste treino */
+function goalWhy(r,focus){if(r&&r.rec)return '';const c=focusCat(focus),L=myGoals().filter(o=>o.G[2][c]&&o.G[3].ci),out=[];if(!L.length)return '';
+ const pk=c==='forca'||c==='mob'?goalEx(c):[];if(pk.length){const d=r&&r.date,old=BDAY;if(d)BDAY=parse(d);try{const st=buildWorkout(r?r.mins:curMins(),focus,curLevel(),statusOf,kitOn(d||today()));
+   for(const o of L){const e=[...new Set(st.filter(s=>s.kind==='work'&&(o.G[3].ex||[]).includes(s.ex)).map(s=>EX[s.ex].n.toLowerCase()))];if(e.length)out.push([o,`${o.G[1]}: por isso entram ${eLista(e)}.`])}}finally{BDAY=old}}
+ for(const o of L)if((o.G[3].foco||[]).includes(focus))out.push([o,`${o.G[1]}: por isso este treino aparece mais vezes.`]);
+ if(c==='forca')for(const o of L)if(o.G[3].dica)out.push([o,`${o.G[1]}: ${o.G[3].dica.replace(/^Para ganhar músculo, /,'')}`]);
+ return out.length?`<h4>Pelos teus objetivos</h4><ul>${out.map(([,t])=>`<li>${esc(t)}</li>`).join('')}</ul>${[...new Set(out.map(x=>x[0]))].slice(0,2).map(o=>`<p>${gLinks(o.G[3].ci)}</p>`).join('')}`:''}
 const DAYN=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const goalsMode=()=>(S.profile.goals||[]).length>0;
 function legacyMins(g){const p=S.profile;if(g===p.longDay)return p.longMins;const f=SCHED[g];return f.startsWith('forca')?(p.strMins||20):f==='mobilidade'?(p.mobMins||15):10}
 function availOf(g){const a=S.profile.avail;return a&&a[g]!=null?a[g]:legacyMins(g)}
 function sesCat(s){return s.cat||(/^Força/.test(s.title||'')?'forca':/^Mobilidade/.test(s.title||'')?'mob':/^Condição/.test(s.title||'')?'cond':'kick')}
 function testsDue(){const p=S.profile,lt=(S.tests||[]).slice(-1)[0];if(p.testSnooze&&p.testSnooze>today())return false;return !lt||daysAgo(lt.date)>=28}
-const TCAT={forca:['pushups','pullups','plank'],cond:['rope','hrRec','hrRest'],mob:['kneeR','kneeL','reach','wall']};
+const TCAT={forca:['pushups','pullups','plank','bridge'],cond:['rope','hrRec','hrRest'],mob:['kneeR','kneeL','reach','wall']};
 function recommend(off=0,src=S.sessions,semTestes=false){const p=S.profile,ref=addDays(today(),off),g=parse(ref).getDay(),F=planPhase(S,ref),av=availOf(g),mins=F&&F.k==='afinar'&&av>5?Math.max(5,Math.round(av*.55/5)*5):av,daysAgo=d=>Math.round((parse(ref)-parse(d))/864e5),ss=[...src].sort((a,b)=>a.date.localeCompare(b.date)),last=ss[ss.length-1];
  const lw=ss.filter(s=>s.load&&daysAgo(s.date)<7).reduce((a,s)=>a+s.load,0),lp=ss.filter(s=>s.load&&daysAgo(s.date)>=7&&daysAgo(s.date)<35),lm=lp.reduce((a,s)=>a+s.load,0)/4,spike=lp.length>=4&&lm>0&&lw>1.5*lm;
  const tired=last&&daysAgo(last.date)<=1&&(last.rpe||0)>=8,pain=last&&daysAgo(last.date)<=2&&last.pain==='forte';
@@ -857,28 +895,32 @@ function recommend(off=0,src=S.sessions,semTestes=false){const p=S.profile,ref=a
  if(!off&&testsDue()&&mins>=15&&!tired&&!pain&&!ui.skipTests){const lt=(S.tests||[]).slice(-1)[0];return {tests:true,mins,focus:'mobilidade',why:[lt?`Os últimos testes foram há ${daysAgo(lt.date)} dias. Repetir de 4 em 4 semanas mostra a evolução e ajusta as sugestões.`:'Ainda não tens testes. São o ponto de partida para a app escolher os treinos certos para ti.']}}
  if(pain)return {mins:Math.min(mins,15),focus:'mobilidade',rec:true,why:['Registaste dor forte no último treino: só mobilidade leve.']};
  const sc={kick:.5,forca:.5,mob:.5,cond:.5},why={kick:[],forca:[],mob:[],cond:[]};
- (p.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(!G)return;for(const [c,w] of Object.entries(G[2])){sc[c]+=[3,2,1][i]*w;if(i===0)why[c].push('É o teu objetivo principal ('+G[1].toLowerCase()+').');else why[c].push('Faz parte dos teus objetivos ('+G[1].toLowerCase()+').')}});
+ (p.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(!G)return;for(const [c,w] of Object.entries(G[2])){sc[c]+=gW(i)*w;if(i===0)why[c].push('É o teu objetivo principal ('+G[1].toLowerCase()+').');else why[c].push('Faz parte dos teus objetivos ('+G[1].toLowerCase()+').')}});
  const tgt={kick:2,forca:3,mob:3,cond:4};for(const c in sc){const l=ss.filter(s=>sesCat(s)===c).pop(),d=l?daysAgo(l.date):99;sc[c]+=Math.min(2,d/tgt[c]);if(d>=tgt[c]+1)why[c].push(l?`Há ${d} dias que não fazes ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]}.`:`Ainda não fizeste ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]}.`);if(last&&daysAgo(last.date)<=1&&sesCat(last)===c)sc[c]*=.6}
  if(!semTestes){const P=planoOf();for(const c in TCAT)sc[c]+=Math.min(1.5,testBonus(c)+planoBonus(c,P))}
  if(tired){sc.forca*=.5;sc.cond*=.5;sc.kick*=.7;sc.mob+=1.5;why.mob.unshift('O último treino foi muito duro (esforço '+last.rpe+'/10): agora convém recuperar.')}
  if(spike&&!tired){sc.forca*=.5;sc.cond*=.5;sc.kick*=.7;sc.mob+=2;why.mob.unshift(`Nos últimos 7 dias levas ${Math.round(lw/lm*100-100)}% mais carga do que a tua média: convém aliviar.`)}
  let exam=false;if((p.goals||[]).includes('exame')){const bs=beltStatus(p,S.classes,ref);if(bs&&bs.eligible){const dd=Math.round((parse(bs.eligible)-parse(ref))/864e5);if(bs.ready||(dd<=45&&bs.missing<=8)){exam=true;sc.kick+=1;why.kick.unshift(bs.ready?'Já cumpres o tempo e as aulas para o exame: treina as técnicas do exame.':`Faltam ${Math.max(0,dd)} dias para poderes ir a exame.`)}}}
  if(F){for(const k in F.bias)sc[k]+=F.bias[k];if(F.k==='afinar'||F.k==='exame')exam=true}
- const c=Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0],focus=focusOf(c,ss,exam);
+ /* vários objetivos de força somam-se: mesmo assim, não há força em dois dias seguidos */
+ const lf=ss.filter(s=>sesCat(s)==='forca').pop();if(lf&&daysAgo(lf.date)<=1)sc.forca=Math.min(sc.forca,.4);
+ const c=Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0],focus=focusOf(c,ss,exam,ref,F&&F.k==='afinar');
  return {focus,mins,cat:c,rec:!!(tired||spike)&&c==='mob',why:why[c].slice(0,3),scores:sc,...(semTestes?{}:{semTestes:recommend(off,src,true).cat})}}
-function focusOf(c,ss,exam){let focus;
+/* no kickboxing, escolhe-se o que não se treina há mais tempo; um foco de um objetivo conta a dobrar, a triplicar... conforme a ordem.
+   Perto do exame, a lista do exame alterna com os focos dos objetivos, menos nas últimas 2 semanas */
+function focusOf(c,ss,exam,ref=today(),fim=false){let focus;const pf=['maos','pernas','defesa','combos'].filter(goalFoco);
  if(c==='forca'){const l=ss.filter(s=>sesCat(s)==='forca').pop();focus=l&&/Força A/.test(l.title||'')?'forcaB':'forcaA'}
  else if(c==='mob')focus='mobilidade';else if(c==='cond')focus='condicao';
- else if(exam)focus='exame';else{const ks=['maos','pernas','defesa','combos'];focus=ks.map(f=>{const l=ss.filter(s=>(s.title||'').startsWith(FOCUSNAME[f])).pop();return [f,l?l.date:'']}).sort((x,y)=>x[1].localeCompare(y[1]))[0][0]}
+ else if(exam&&(fim||!pf.length))focus='exame';else{const ks=exam?['exame',...pf]:['maos','pernas','defesa','combos'];focus=ks.map(f=>{const l=ss.filter(s=>(s.title||'').startsWith(FOCUSNAME[f])).pop();return [f,l?Math.max(0,dayGap(l.date,ref))*(1+(f==='exame'?3:goalFoco(f))):1e6]}).sort((x,y)=>y[1]-x[1])[0][0]}
  return focus}
 /* ====== v1.13: treinos propostos para o material e dois treinos seguidos, sempre pela ordem dos objetivos ====== */
 function needRest(){const l=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)).pop();if(!l)return '';const d=daysAgo(l.date);return d<=2&&l.pain==='forte'?'Registaste dor forte no último treino: hoje só mobilidade leve.':d<=1&&(l.rpe||0)>=8?`O último treino foi muito duro (esforço ${l.rpe}/10): hoje convém recuperar.`:''}
-function catRank(){const r=goalsMode()?recommend():null;let sc=r&&r.scores;if(!sc){sc={kick:0,forca:0,mob:0,cond:0};(S.profile.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(G)for(const c in G[2])sc[c]+=[3,2,1][i]*G[2][c]});
+function catRank(){const r=goalsMode()?recommend():null;let sc=r&&r.scores;if(!sc){sc={kick:0,forca:0,mob:0,cond:0};(S.profile.goals||[]).forEach((k,i)=>{const G=GOALS.find(x=>x[0]===k);if(G)for(const c in G[2])sc[c]+=gW(i)*G[2][c]});
   for(const c in sc){const l=S.sessions.filter(x=>sesCat(x)===c).map(x=>x.date).sort().pop();sc[c]+=Math.min(2,(l?daysAgo(l):99)/3)}}return Object.keys(sc).sort((a,b)=>sc[b]-sc[a])}
 function catWhy(c){const g=(S.profile.goals||[]).map(k=>GOALS.find(x=>x[0]===k)).find(G=>G&&G[2][c]);return g?'Objetivo: '+g[1].toLowerCase():'Equilibra a semana'}
 function propFor(kit){const rest=needRest(),m=curMins(),seen=new Set(),goals=S.profile.goals||[],out=[];
  for(const c of rest?['mob']:catRank()){const cs=c==='mob'?(goals.includes('flex')?['flex','mob']:['mob','flex']):[c],
-  L=KW.filter(w=>cs.includes(catOf(w)[0])&&kwFits(w,kit)&&!seen.has(w.id)&&!(w.rs||[]).some(r=>r[2]==='bag')).map(w=>({w,a:w.k?1+kwNeeds(w).length:w.exam&&goals.includes('exame')?1:0,b:cs.indexOf(catOf(w)[0]),t:Math.abs(kwMins(w.id)-m)})).sort((x,y)=>y.a-x.a||x.b-y.b||x.t-y.t);
+  L=KW.filter(w=>cs.includes(catOf(w)[0])&&kwFits(w,kit)&&!seen.has(w.id)&&!(w.rs||[]).some(r=>r[2]==='bag')).map(w=>({w,o:goalKw(w),a:w.k?1+kwNeeds(w).length:w.exam&&goals.includes('exame')?1:0,b:cs.indexOf(catOf(w)[0]),t:Math.abs(kwMins(w.id)-m)})).sort((x,y)=>y.o-x.o||y.a-x.a||x.b-y.b||x.t-y.t);
   if(L[0]){seen.add(L[0].w.id);out.push([L[0].w,catWhy(c)])}}
  return {rest,list:out.slice(0,3)}}
 function propList(kit){const p=propFor(kit);return (p.rest?`<p class="sm">${esc(p.rest)}</p>`:'')+p.list.map(([w,y])=>kwCard(w,y)).join('')}
@@ -925,7 +967,7 @@ function prevSheet(sh){const p=prevOf(sh);if(!p)return '';const G=prevGroups(p.s
  return `<div class="modal"><div id="prev"><h2>${esc(p.t)}</h2><p class="mu sm">${esc(p.d)}${Math.round(sumSecs(p.steps)/60)} min${prepTxt(p.steps)} · ${nw} ${nw===1?'exercício':'exercícios'}. Toca num exercício para ver como se faz. O treino não começa.</p>
  ${G.map(g=>{const h=p.parts&&g.part!==last?`<h2 style="margin-top:18px">${g.part+1}.º treino: ${esc(p.parts[g.part])}</h2>`:'';last=g.part;return h+`<h3>${({warm:'Aquecimento',work:'Treino',cool:'Retorno à calma'})[g.kind]}</h3>`+g.items.map(x=>`<div class="step"><span class="tn" ${x.img?`data-act="tech" data-v="${esc(x.ex||x.img)}" data-l="${x.ex?'':esc(x.label)}" data-c="${x.ex?'':esc(x.cue)}"`:''}><i class="thumb" style="width:46px;height:46px">${figSVG(x.img,true)}</i><span class="k-${x.kind}">${esc(x.label)}${x.img?' <span class="mu">ⓘ</span>':''}<br><span class="mu sm">${esc(x.cue)}</span></span></span><span class="mu" style="white-space:nowrap">${prevTime(x)}</span></div>`).join('')}).join('')}
  <div class="row" style="margin-top:14px"><button class="grow" data-act="sheetClose">${sh.back?'Voltar':'Fechar'}</button>${p.go?`<button class="pri grow" ${p.go}>▶ Começar</button>`:''}</div></div></div>`}
-function goalsCard(){if(goalsMode())return '';return `<div class="card" id="goalsOn"><h2>Define os teus objetivos</h2><p class="mu sm">Escolhe até 3 objetivos e quanto tempo tens em cada dia. A app passa a escolher o treino de cada dia com base nisso, nos teus testes e no teu registo.</p><button class="pri" data-act="goalsEdit">Definir objetivos</button></div>`}
+function goalsCard(){if(goalsMode())return '';return `<div class="card" id="goalsOn"><h2>Define os teus objetivos</h2><p class="mu sm">Escolhe até ${GMAX} objetivos e quanto tempo tens em cada dia. A app passa a escolher o treino de cada dia com base nisso, nos teus testes e no teu registo.</p><button class="pri" data-act="goalsEdit">Definir objetivos</button></div>`}
 function testDueCard(r){if(!testsDue()||(r&&r.tests))return '';const lt=(S.tests||[]).slice(-1)[0];return `<div class="card warn" id="testDue"><h2>Está na hora dos testes</h2><p class="mu sm">${lt?`Os últimos foram há ${daysAgo(lt.date)} dias.`:'Ainda não fizeste os testes de evolução.'} Demoram cerca de 15 minutos e incluem a foto para a avaliação postural.</p><div class="row"><button class="pri grow" data-act="tests">Fazer agora</button><button class="grow" data-act="testSnooze">Daqui a 3 dias</button></div></div>`}
 function heroAlt(r){if(!r)return '';if(r.tests)return `<div class="hero" id="heroTests"><div class="mu sm">Treino do dia</div><h2 style="margin-top:8px">Dia de testes de evolução</h2><p class="mu sm">${esc(r.why[0])}</p><p class="mu sm">Faz os testes (cerca de 15 min) e depois, se quiseres, a avaliação postural no Registo.</p><button class="pri big wide" data-act="tests">Fazer os testes</button><button class="ghost wide" data-act="skipTests" style="margin-top:6px">Hoje não: mostrar o treino</button></div>`;return ''}
 /* ====== v1.10: plano maior e justificação de cada treino. As fases são uma escolha da app; os estudos sustentam o tipo de treino, não estas datas ====== */
@@ -958,7 +1000,7 @@ function planDay(off){const date=addDays(today(),off),g=parse(date).getDay();
  const focus=dayFocus(parse(date)),c=focusCat(focus),l=S.sessions.filter(x=>sesCat(x)===c&&x.date<date).map(x=>x.date).sort().pop(),d=l?Math.round((parse(date)-parse(l))/864e5):0;
  return {date,focus,mins:legacyMins(g),why:[`É o treino de ${DAYN[g].toLowerCase()} no teu plano semanal.`,...(d>1?[`O último de ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]} foi ${d} dias antes.`]:[])]}}
 function whyPlan(r,focus){const c=focusCat(focus),F=planPhase(S,r&&r.date),sc=F&&F.k==='afinar'&&c!=='mob'?CIENCIA.afinar:r&&r.rec?CIENCIA.rec:CIENCIA[c],nb=nextBelt(S.profile.belt);
- return `<div class="why sm"><b>Porquê este treino</b>${r&&r.why&&r.why.length?`<h4>Para ti, agora</h4><ul>${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${testWhy(r,focus)}
+ return `<div class="why sm"><b>Porquê este treino</b>${r&&r.why&&r.why.length?`<h4>Para ti, agora</h4><ul>${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${goalWhy(r,focus)}${testWhy(r,focus)}
  <h4>No plano maior</h4><p>${F?`Fase de ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}, rumo ao cinto ${esc(beltName(nb).toLowerCase())}. ${esc(PAPEL[c][F.k])}`:esc(PAPEL[c].base)+(nb?' Indica a data do último exame no separador Cinto para a app o situar no caminho até ao próximo cinto.':'')}</p>
  ${kitWhy(kitOn(r&&r.date||today()),c)}<h4>O que diz a ciência</h4><p>${esc(sc[0])} <span class="mu">${esc(sc[1])}: ${sc[2].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}.</span></p></div>`}
 function nextTraining(){for(let o=1;o<=7;o++){const r=planDay(o);if(!r.rest)return {o,r}}return null}
@@ -972,7 +1014,9 @@ function planCard(){const F=planPhase(S),nb=nextBelt(S.profile.belt);if(!nb)retu
  <p class="sm"><b>Agora: ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}.</b> ${esc(F.d)}</p>
  <p class="mu sm">${T.ready?'Já tens o tempo e as aulas mínimas. Fala com o teu treinador e marca a data do exame no separador Cinto.':T.fix?`Exame marcado para ${fmt(T.date)}.`:`Exame possível por volta de ${mesAno(T.date)}, ${T.guess?'a contar com 2 aulas na escola por semana':'ao ritmo das aulas que registaste nas últimas 4 semanas'}.${T.two?` Com 2 aulas por semana seria em ${mesAno(T.two)}.`:''} ${F.k==='exame'?'':'Até lá, base e construção alternam de 4 em 4 semanas. '}Se já souberes a data do exame, marca-a no separador Cinto.`}</p>
  <details class="sm"><summary>Em que se baseia</summary><p class="mu">Variar a carga ao longo do tempo deu mais força máxima do que treinar sempre igual, em pessoas já treinadas (<a href="${PM(35044672)}" target="_blank" rel="noopener noreferrer">Moesgaard 2022</a>). Aliviar nas últimas 2 semanas melhora o desempenho (<a href="${PM(17762369)}" target="_blank" rel="noopener noreferrer">Bosquet 2007</a>). O nome e a duração das fases são uma escolha da app, não vêm de um estudo com exames de cinto. O teu treinador conhece-te melhor.</p></details></div>`}
-function goalsSheet(sh){const g=sh.g,av=sh.av;return `<div class="modal"><div><h2>Objetivos e disponibilidade</h2><p class="mu sm">Toca nos objetivos por ordem de importância (até 3).</p><div class="chips">${GOALS.map(([k,n])=>{const i=g.indexOf(k);return `<span class="chip ${i>=0?'on':''}" data-act="goalTog" data-v="${k}">${i>=0?(i+1)+'. ':''}${esc(n)}</span>`}).join('')}</div>
+function goalsSheet(sh){const g=sh.g,av=sh.av;return `<div class="modal"><div><h2>Objetivos e disponibilidade</h2><p class="mu sm">Toca nos objetivos por ordem de importância, até ${GMAX}. Para mudar a ordem, tira e volta a tocar.</p>${GGR.map(([q,t])=>`<h3>${t}</h3><div class="chips">${GOALS.filter(G=>G[3].g===q).map(([k,n])=>{const i=g.indexOf(k);return `<button class="chip ${i>=0?'on':''}" data-act="goalTog" data-v="${k}" aria-pressed="${i>=0}">${i>=0?(i+1)+'. ':''}${esc(n)}</button>`}).join('')}</div>`).join('')}
+ ${g.length>3?'<p class="sm" id="gFoco"><b>Atenção ao foco.</b> Com mais de 3 objetivos, os treinos dividem-se e cada um avança mais devagar. Os 3 primeiros decidem quase tudo; os outros contam pouco.</p>':''}
+ ${g.length?(L=>`<h3>O que muda nos treinos</h3><ol class="sm" id="gMuda" style="margin:0;padding-left:20px">${L.map(G=>`<li style="margin:6px 0"><b>${esc(G[1])}.</b> ${esc(G[3].d)}</li>`).join('')}</ol>${L.some(G=>G[3].ci)?`<details class="sm" style="margin-top:8px"><summary>Em que se baseia</summary>${L.filter(G=>G[3].ci).map(G=>`<p><b>${esc(G[1])}.</b> ${gLinks(G[3].ci)}</p>`).join('')}<p class="mu">O peso de cada objetivo e a escolha dos exercícios são da app.</p></details>`:''}`)(g.map(k=>GOALS.find(x=>x[0]===k)).filter(Boolean)):''}
  <h3>Minutos disponíveis por dia</h3><p class="mu sm">0 = dia de descanso.</p>${[1,2,3,4,5,6,0].map(d=>`<div class="row" style="justify-content:space-between;align-items:center"><span>${DAYN[d]}</span><select data-act="avSel" data-v="${d}" style="width:110px">${[0,5,10,15,20,30,45,60].map(m=>`<option value="${m}" ${av[d]===m?'selected':''}>${m?m+' min':'descanso'}</option>`).join('')}</select></div>`).join('')}
  <div class="row" style="margin-top:10px"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="goalsSave">Guardar</button></div></div></div>`}
 function vToday(){
@@ -1501,6 +1545,7 @@ const TESTS=[
  ['pushups','Flexões seguidas','rep',1,'Máximo com boa técnica, sem parar: peito quase ao chão e corpo direito.'],
  ['pullups','Elevações na barra','rep',1,'Máximo seguidas, de braços esticados até o queixo passar a barra.'],
  ['plank','Prancha','s',1,'Tempo até a anca descer ou subir.'],
+ ['bridge','Ponte numa perna','rep',1,'Deitado de costas, um pé no chão e a outra perna esticada. Conta quantas vezes sobes a anca até ficar em linha com o joelho, sem parar. Faz com as duas pernas e escreve o valor da mais fraca.'],
  ['rope','Corda: saltos em 1 minuto','saltos',1,'Conta os saltos em 60 s, ao ritmo mais rápido que consegues manter.'],
  ['hrEnd','Pulsação logo a seguir à corda','bpm',0,'Conta as pulsações no pulso ou no pescoço durante 15 s e multiplica por 4.'],
  ['hrAfter','Pulsação 1 minuto depois','bpm',-1,'Fica parado 1 minuto e volta a contar (15 s × 4). Quanto mais desce, melhor a condição.'],
@@ -1520,12 +1565,13 @@ const testVal=(t,k)=>k==='hrRec'?(num(t.v.hrEnd)!=null&&num(t.v.hrAfter)!=null?t
 
 /* ====== v1.22: evolução de cada teste. Cada teste compara-se consigo próprio, porque nem todos se fazem no mesmo dia ======
    TMARG: [margem, fração do valor, de onde vem]. Só conta como mudança o que passa a margem. */
-const TLIST=[...TESTS.slice(0,4),HRREC,...TESTS.slice(6)],testDef=k=>TLIST.find(t=>t[0]===k);
+const TLIST=[...TESTS.slice(0,5),HRREC,...TESTS.slice(7)],testDef=k=>TLIST.find(t=>t[0]===k);
 const FCG=['Cuenca-Garcia 2022',35064915];
 const TMARG={
  pushups:[2,0,'Num estudo com séries de 15 segundos, só diferenças de 2 repetições passavam o erro da medida. Usar o mesmo valor nas flexões seguidas é uma aproximação da app.',['Negrete 2010',21088548]],
  pullups:[1,0,'A margem é uma escolha da app. A revisão de 129 estudos dá fiabilidade moderada ou alta a este teste.',FCG],
  plank:[5,.1,'A margem é uma escolha da app. O tempo de prancha varia bastante de um dia para o outro: a fiabilidade é moderada.',FCG],
+ bridge:[2,0,'A margem é uma escolha da app. Não encontrei estudos com a margem deste teste.'],
  rope:[5,.05,'A margem é uma escolha da app.'],
  hrRec:[10,0,'Margem calculada pela app com os dados de 52 adultos saudáveis testados em passadeira. É uma medida que varia muito.',['Tulumen 2011',22008492]],
  hrRest:[5,0,'A margem é uma escolha da app. Sono, café e stress mexem com este valor.'],
@@ -1557,7 +1603,7 @@ function testState(k){const x=testTrend(k);if(!x)return '';const [ic,n,c]=TST[x.
  if(x.st==='primeiro')return `${ic} Primeiro valor, a ${dm(x.l.date)}`;
  return `${ic?`<span style="color:${c};font-weight:700">${ic}</span> ${n}: `:''}${tDelta(k,x.ref.v,x.l.v)} desde ${dm(x.ref.date)}`}
 /* O que os testes mudam nos treinos. Valores com mais de 8 semanas deixam de contar. */
-const TEX={pushups:['pushup'],pullups:['pullup','chinup'],plank:['plank'],kneeR:['calfWall','deepSquat'],kneeL:['calfWall','deepSquat'],reach:['hamstring'],wall:['chinTuck','wallAngel']};
+const TEX={pushups:['pushup'],pullups:['pullup','chinup'],plank:['plank'],bridge:['bridge1','bridge'],kneeR:['calfWall','deepSquat'],kneeL:['calfWall','deepSquat'],reach:['hamstring'],wall:['chinTuck','wallAngel']};
 const TWGT={igual:.5,talvez:.5,pior:1};
 const testFlags=c=>(TCAT[c]||[]).map(k=>({k,x:testTrend(k)})).filter(({x})=>x&&TWGT[x.st]&&dayGap(x.l.date,today())<=56).sort((a,b)=>TWGT[b.x.st]-TWGT[a.x.st]);
 const testBonus=c=>Math.min(1.5,testFlags(c).reduce((a,f)=>a+TWGT[f.x.st],0));
@@ -1621,32 +1667,38 @@ const plSeg=v=>{const lo=Math.max(10,Math.round(v*.5/5)*5),hi=Math.max(lo+5,Math
 const PUX=[['row'],['rowDb'],['superman']];
 /* af: quanto a zona conta para cada objetivo (0 a 3). read(): nv 0 bem, 1 a melhorar, 2 ponto fraco. ex(passo): cada linha é uma lista de alternativas, usa-se a primeira possível com o material */
 const PLA=[
- {id:'empurrar',n:'Força de empurrar',cat:'forca',t:['pushups'],af:{forca:3,defin:2,exame:1,tecnica:1},
+ {id:'empurrar',n:'Força de empurrar',cat:'forca',t:['pushups'],af:{forca:3,massa:3,defin:2,potencia:1,exame:1,tecnica:1},
   read(){const x=plT('pushups');if(!x)return null;const nv=plBand(x.v,6,15);return {nv,v:x.v,l:[plVal('pushups',x)],d:['Já fazes mais do que as 6 a 15 repetições com que se treina.','Estás dentro das 6 a 15 repetições com que se treina.','Ainda não chegas às 6 repetições com que se treina.'][nv]}},
   meta:r=>r.nv===2?'6 flexões seguidas no chão':r.nv?'15 flexões seguidas':`${r.v+2} flexões seguidas`,
   st:['Flexões com as mãos num banco','Flexões no chão','Descida lenta ou com pesos'],
   ex:r=>[[['pushup','Flexões com as mãos num banco','6–12 repetições']],[['pushup','',plRep(r.v)]],[['pushup','Flexões a descer em 3 segundos','8–12 repetições']]][2-r.nv].map(x=>[x]).concat([[['floorPress']]]),
   ci:['Flexões e supino deram ganhos de força parecidos quando o esforço era igual, em 30 estudantes.','Evidência limitada',[['Calatayud 2015',24983847]]]},
- {id:'puxar',n:'Força de puxar',cat:'forca',t:['pullups'],af:{forca:3,defin:2,postura:1,exame:1,tecnica:1},
+ {id:'puxar',n:'Força de puxar',cat:'forca',t:['pullups'],af:{forca:3,massa:3,defin:2,postura:1,exame:1,tecnica:1},
   read(){const x=plT('pullups');if(!x)return null;const nv=plBand(x.v,3,8);return {nv,v:x.v,l:[plVal('pullups',x)],d:['Já passas as 3 a 8 repetições com que se treina.','Estás dentro das 3 a 8 repetições com que se treina.','Ainda não chegas às 3 repetições com que se treina.'][nv]}},
   meta:r=>r.nv===2?'3 elevações completas':r.nv?'8 elevações seguidas':`${r.v+1} elevações seguidas`,
   st:['Elevações só a descer e remada','Elevações completas','Mais repetições e remada pesada'],
   ex:r=>[[[['pullup','Elevações só a descer','3–5 descidas de 3–5 s'],...PUX],[['pullup','',plRep(r.v)],...PUX],[['pullup','',plRep(r.v)],...PUX]][2-r.nv],PUX],
   ci:['A app treina o próprio movimento do teste. Todos os grandes músculos 2 vezes por semana é a recomendação geral.','Recomendação geral, progressão escolhida pela app',[['ACSM 2026','https://acsm.org/resistance-training-guidelines-update-2026/']]]},
- {id:'tronco',n:'Força do tronco',cat:'forca',t:['plank'],af:{exame:3,tecnica:3,forca:2,defin:1,resist:1,postura:1},
+ {id:'tronco',n:'Força do tronco',cat:'forca',t:['plank'],af:{exame:3,tecnica:3,potencia:3,defesa:2,combate:2,forca:2,altos:1,gluteos:1,massa:1,defin:1,resist:1,postura:1},
   read(){const x=plT('plank');if(!x)return null;const nv=plBand(x.v,20,45);return {nv,v:x.v,l:[plVal('plank',x)],d:['Já passas os 20 a 45 segundos com que se treina.','Estás dentro dos 20 a 45 segundos com que se treina.','Ainda não chegas aos 20 segundos com que se treina.'][nv]}},
   meta:r=>r.nv===2?'20 segundos de prancha':r.nv?'45 segundos de prancha':`${Math.ceil((r.v+testMarg('plank',r.v))/5)*5} segundos de prancha`,
   st:['Prancha com os joelhos no chão','Prancha completa','Joelhos à barra ou braço e perna contrários'],
   ex:r=>[[[['plank','Prancha com os joelhos no chão','15–25 s']],[['deadBug']]],[[['plank','',plSeg(r.v)]],[['deadBug']]],[[['hangKnee'],['deadBug']],[['plank','','30–45 s']]]][2-r.nv],
   ci:['Em desportos de golpes, treinar o tronco melhorou a força e a frequência de socos e pontapés. São só 8 estudos.','Evidência limitada',[['Zhang 2025',40755806]]]},
- {id:'tornozelo',n:'Mobilidade do tornozelo',cat:'mob',t:['kneeR','kneeL'],af:{flex:3,exame:1,tecnica:2,forca:1},
+ {id:'gluteos',n:'Força dos glúteos',cat:'forca',t:['bridge'],af:{gluteos:3,potencia:2,massa:1,forca:2,defin:1,exame:1,tecnica:1,altos:1},
+  read(){const x=plT('bridge');if(!x)return null;const nv=plBand(x.v,8,13);return {nv,v:x.v,l:[plVal('bridge',x)],d:['Já passas as 8 a 12 repetições com que se treina.','Estás dentro das 8 a 12 repetições com que se treina.','Ainda não chegas às 8 repetições com que se treina.'][nv]}},
+  meta:r=>r.nv===2?'8 pontes seguidas em cada perna':r.nv?'13 pontes seguidas em cada perna':`${r.v+2} pontes seguidas em cada perna`,
+  st:['Ponte com as duas pernas e agachamento','Ponte numa perna e afundos','Ponte com barra e peso morto'],
+  ex:r=>[[[['bridge1','Ponte de glúteos com as duas pernas','10–15 repetições']],[['gobletSquat'],['squat']]],[[['bridge1','',plRep(r.v)+' por perna']],[['lunge'],['lungeBw']]],[[['bridge'],['bridge1','Ponte numa perna, a descer em 3 segundos','8–12 por perna']],[['deadlift'],['rdlDb'],['lungeBw']]]][2-r.nv],
+  ci:['O treino de força faz crescer os glúteos (11 estudos). Numa comparação com 34 pessoas, ponte com carga e agachamento deram ganhos parecidos. Não está provado que mude a posição da bacia.','Evidência boa para os glúteos',[['Krause Neto 2025',40276368],['Plotkin 2023',37877099],['Warneke 2024',38834878]]]},
+ {id:'tornozelo',n:'Mobilidade do tornozelo',cat:'mob',t:['kneeR','kneeL'],af:{flex:3,altos:1,exame:1,tecnica:2,forca:1,gluteos:1},
   read(){const R=plT('kneeR'),L=plT('kneeL');if(!R&&!L)return null;const v=Math.min(...[R,L].filter(Boolean).map(x=>x.v)),as=R&&L?r1(Math.abs(R.v-L.v)):0,lado=as>=2?(R.v<L.v?'direito':'esquerdo'):'',nv=Math.max(plBand(v,6,10),lado?1:0);
    return {nv,v,lado,l:[R&&plVal('kneeR',R),L&&plVal('kneeL',L)].filter(Boolean),d:(v<10?'Menos de 10 cm é pouco para agachar fundo com o calcanhar no chão.':'Tens boa amplitude.')+(lado?` O pé ${lado} tem menos ${fmtKg(as)} cm.`:'')}},
   meta:r=>r.v<6?'6 cm nos dois pés':r.v<10?'10 cm nos dois pés':r.lado?'menos de 2 cm de diferença entre os pés':'manter',
   st:['Alongar o tornozelo todas as semanas','Juntar o agachamento profundo','Manter'],
   ex:r=>[[['calfWall','',`2 × 30 s por lado${r.lado?`, mais 1 no pé ${r.lado}`:''}`]],[['deepSquat',r.nv===2?'Agachamento profundo com apoio':'']]],
   ci:['Alongar de forma continuada aumenta a amplitude do tornozelo em pessoas saudáveis (20 estudos). Num estudo com 20 pessoas, quem tinha mais amplitude agachava mais fundo.','Evidência boa para a amplitude',[['Medeiros 2018',29223884],['Gomes 2022',32022631]]]},
- {id:'posterior',n:'Flexibilidade atrás da coxa',cat:'mob',t:['reach'],af:{flex:3,exame:2,tecnica:2},
+ {id:'posterior',n:'Flexibilidade atrás da coxa',cat:'mob',t:['reach'],af:{flex:3,altos:3,exame:2,tecnica:2},
   read(){const x=plT('reach');if(!x)return null;const nv=plBand(x.v,-10,0);return {nv,v:x.v,l:[plVal('reach',x)],d:['Chegas aos pés.','Faltam poucos centímetros para chegares aos pés.','Ainda ficas longe dos pés.'][nv]}},
   meta:r=>r.v<-10?'ficar a 10 cm dos pés':r.v<0?'tocar nos pés':'manter',
   st:['Alongar todas as semanas','Juntar força com amplitude completa','Manter'],
@@ -1666,7 +1718,7 @@ const PLA=[
   st:['Confirmar com outra foto','Uma perna de cada vez, os dois lados por igual','Manter'],
   ex:()=>[[['lungeBw']],[['deadBug']]],
   ci:['Os exercícios não mudaram a posição da bacia e da lombar nos estudos. Aqui a app não promete corrigir: propõe trabalhar os dois lados por igual.','Escolha da app',[['Warneke 2024',38834878]]]},
- {id:'folego',n:'Fôlego',cat:'cond',t:['rope','hrRec','hrRest'],af:{resist:3,defin:2,exame:2,tecnica:1},
+ {id:'folego',n:'Fôlego',cat:'cond',t:['rope','hrRec','hrRest'],af:{resist:3,combate:3,defin:2,defesa:2,exame:2,tecnica:1},
   read(){const x=plT('rope'),h=plT('hrRec'),b=plT('hrRest');if(!x&&!h&&!b)return null;const nv=x?plBand(x.v,80,120):0;return {nv,v:x?x.v:null,l:[x&&plVal('rope',x),h&&plVal('hrRec',h),b&&plVal('hrRest',b)].filter(Boolean),d:(x?['Bom ritmo na corda.','Ritmo médio na corda.','Ritmo ainda baixo na corda.'][nv]:'Falta o teste da corda. A pulsação só se compara contigo.')+(b&&b.v>=100?' Pulsação de 100 ou mais em repouso: volta a medir noutro dia e, se se mantiver, fala com um médico.':'')}},
   meta:r=>r.v==null?'fazer o teste da corda':r.v<80?'80 saltos num minuto':r.v<120?'120 saltos num minuto':'manter',
   st:['1 minuto rápido, 1 minuto calmo','Mais rounds, com menos pausa','Manter'],
@@ -1677,7 +1729,7 @@ const plUrl=u=>typeof u==='number'?PM(u):u;
 const plPick=(rows,kit)=>{const out=[];for(const o of rows){const x=o.find(([id])=>(id==='rope'||canDo(id,kit))&&!out.some(y=>y.id===id));if(x)out.push({id:x[0],n:x[1]||(x[0]==='rope'&&!kit.includes('corda')?noRope(EX.rope.n):EX[x[0]].n),dose:x[2]||EX[x[0]].rx})}return out};
 function planoOf(kit=kitUsual()){const g=S.profile.goals||[],L=[];
  for(const a of PLA){const r=a.read();if(!r)continue;const tr=a.t.map(k=>({k,x:testTrend(k)})).filter(o=>o.x&&TWGT[o.x.st]&&dayGap(o.x.l.date,today())<=PLJ).sort((x,y)=>TWGT[y.x.st]-TWGT[x.x.st])[0];
-  const need=r.nv+(tr?TWGT[tr.x.st]:0),G=g.reduce((s,k,i)=>s+[3,2,1][i]*(a.af[k]||0)/3,0),gs=g.filter(k=>a.af[k]).map(k=>GOALS.find(x=>x[0]===k)[1].toLowerCase());
+  const need=r.nv+(tr?TWGT[tr.x.st]:0),G=g.reduce((s,k,i)=>s+gW(i)*(a.af[k]||0)/3,0),gs=g.filter(k=>a.af[k]).map(k=>GOALS.find(x=>x[0]===k)[1].toLowerCase());
   L.push({a,r,tr,need,sc:need*(1+G)*(a.id==='alinhar'?.5:1),gs,ex:plPick(a.ex(r),kit)})}
  if(!L.length)return null;
  const W=L.filter(x=>x.need>0).sort((x,y)=>y.sc-x.sc),ds=[...PLA.flatMap(a=>a.t.map(plT)),plP('side'),plP('front')].filter(Boolean).map(x=>x.date).sort(),ult=ds[ds.length-1],F=planPhase(S);
@@ -1703,6 +1755,8 @@ function buildPlano(mins,kit=kitOn(today())){const P=planoOf(kit);if(!P||!P.now.
 const planoMins=()=>Math.max(10,Math.min(30,curMins()));
 const planoCat=st=>{const t={};for(const s of st)if(s.kind==='work'){const c=plCat(s.ex||'rope');t[c]=(t[c]||0)+s.secs}return Object.keys(t).sort((a,b)=>t[b]-t[a])[0]};
 function planoGo(){const st=buildPlano(planoMins());if(!st||needRest())return;ui.sheet=null;sheet();runSteps(st,{title:'Plano de melhoria · '+Math.round(sumSecs(st)/60)+' min',warn:0,level:curLevel(),cat:planoCat(st),onDone:()=>{}});R.meta.steps=st}
+/* objetivos cujo teste principal ainda não tem valor: sem ele não entram no plano */
+const plFalta=P=>P.falta.map(a=>{const o=a.t.length&&myGoals().find(o=>a.af[o.G[0]]===3&&o.G[3].ci&&!P.L.some(x=>x.a.af[o.G[0]]===3));return o?`<p class="sm">Para “${esc(o.G[1])}” entrar no plano, falta o teste “${esc(testDef(a.t[0])[1])}”.</p>`:''}).join('');
 const plTag=n=>`<b style="color:${PLV[n][1]};white-space:nowrap">${PLV[n][0]}</b>`;
 const plPorque=x=>[x.r.d,x.tr?testLine({k:x.tr.k,x:x.tr.x}):'',x.gs.length?`Conta para: ${eLista(x.gs)}.`:'',x.r.foto?'Só tens uma foto: tira outra para confirmar.':''].filter(Boolean).join(' ');
 const plExRow=e=>`<div class="step"><span class="tn" data-act="tech" data-v="${e.id}" data-l=""><i class="thumb" style="width:46px;height:46px">${figSVG(e.id,true)}</i><span><b class="k-work">${esc(e.n)}</b> <span class="mu">ⓘ</span><br><span class="mu sm">${esc(e.dose)}</span></span></span></div>`;
@@ -1711,14 +1765,14 @@ const plBtns=P=>{const st=P.now.length&&!needRest()&&buildPlano(planoMins());ret
 const plRepetir=P=>P.fim<=today()?'Já podes repetir os testes, para ver o que mudou.':`Repete os testes a partir de ${dm(P.fim)}.`;
 function planoCard(where){const P=planoOf();if(!P){if(where!=='registo'&&isNewUser())return '';const old=(S.tests||[]).length||(S.posture||[]).length;
   return `<div class="card" id="melhoria"><h2>O teu plano de melhoria</h2><p class="mu sm">${old?'Os teus testes têm mais de 8 semanas. Repete-os para a app voltar a dizer por onde começar.':'Faz os testes e a app diz-te por onde começar, com que exercícios e em que ordem. Não precisas de os fazer todos no mesmo dia.'}</p><button class="wide" data-act="tests">Fazer testes</button></div>`}
- return `<div class="card" id="melhoria"><h2>O teu plano de melhoria</h2>${plAvisos(P)}${P.now.length?P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0">Próxima meta: ${esc(x.a.meta(x.r))}.</p><p class="mu sm" style="margin:0">${esc(x.ex.map(e=>e.n).join(' · '))}</p></div>`).join(''):'<p class="sm">Nenhum valor recente pede trabalho extra. Continua com os teus treinos.</p>'}
+ return `<div class="card" id="melhoria"><h2>O teu plano de melhoria</h2>${plAvisos(P)}${plFalta(P)}${P.now.length?P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0">Próxima meta: ${esc(x.a.meta(x.r))}.</p><p class="mu sm" style="margin:0">${esc(x.ex.map(e=>e.n).join(' · '))}</p></div>`).join(''):'<p class="sm">Nenhum valor recente pede trabalho extra. Continua com os teus treinos.</p>'}
  <p class="mu sm" style="margin:6px 0 0">${plRepetir(P)}</p>${plBtns(P)}<button class="wide" data-act="planoOpen" style="margin-top:8px">Ver porquê e as etapas</button></div>`}
 function planoSheet(){const P=planoOf();if(!P)return '';const g=S.profile.goals||[],nb=nextBelt(S.profile.belt),T=P.F&&P.F.T;
  const li=x=>`<div style="border-top:1px solid #262626;padding:9px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(x.a.n)}</b>${plTag(x.r.nv)}</div>${x.r.l.map(t=>`<div class="sm">${esc(t)}</div>`).join('')}<div class="mu sm">${esc(x.r.d)}</div></div>`;
  const et=(n,t,b)=>`<div style="border-left:3px solid var(--${n===1?'acc':'line'});padding:2px 0 2px 12px;margin:12px 0"><b>${n}. ${t}</b>${b}</div>`,ul=a=>`<ul class="sm" style="margin:4px 0 0;padding-left:18px">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  const sobe=P.now.filter(x=>x.r.nv>0).map(x=>`${esc(x.a.n)}: quando chegares a ${esc(x.a.meta(x.r))}, passas a “${esc(x.a.st[Math.min(2,3-x.r.nv)].toLowerCase())}”.`);
  const S2=[...sobe,...P.next.map(x=>`Entra ${esc(x.a.n.toLowerCase())}. Meta: ${esc(x.a.meta(x.r))}.`)],S3=[...P.later.map(x=>`Entra ${esc(x.a.n.toLowerCase())}. Meta: ${esc(x.a.meta(x.r))}.`),...(P.ok.length?[`Manter: ${esc(eLista(P.ok.map(x=>x.a.n.toLowerCase())))}.`]:[]),...(nb?[`Chegar ao cinto ${esc(beltName(nb).toLowerCase())}${T&&T.date?`, por volta de ${mesAno(T.date)}`:''}, com a técnica à frente nas últimas 8 semanas.`]:[])];
- return `<div class="modal"><div id="plano"><h2>O teu plano de melhoria</h2>${plAvisos(P)}
+ return `<div class="modal"><div id="plano"><h2>O teu plano de melhoria</h2>${plAvisos(P)}${plFalta(P)}
  ${g.length?`<p class="mu sm">Objetivos, por ordem: ${esc(eLista(g.map(k=>GOALS.find(x=>x[0]===k)[1].toLowerCase())))}.</p>`:'<p class="sm">Ainda não definiste objetivos. Por agora, a ordem vem só dos testes.</p><button class="sm" data-act="goalsEdit">Definir objetivos</button>'}
  ${P.now.length?`<h3>Por onde começar</h3>${P.now.map((x,i)=>`<div style="border-top:1px solid #262626;padding:9px 0"><b>${i+1}. ${esc(x.a.n)}</b><p class="sm" style="margin:2px 0 6px">${esc(plPorque(x))}</p>${x.ex.map(plExRow).join('')}</div>`).join('')}
  <p class="sm">Força: ${P.sets} séries de cada, 2 vezes por semana, e acaba cada série quando ainda conseguias fazer mais 2. Mobilidade: 2 séries de cada, sempre que puderes, sem dor. Para ganhar flexibilidade, o ideal são cerca de 10 minutos por músculo por semana. Estes exercícios também passam à frente nos treinos de força e mobilidade.</p>${plBtns(P)}`:''}
@@ -1886,7 +1940,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'tests':{ui.sheet={type:'tests'};sheet();break}
  case 'closeSheet':{ui.sheet=null;sheet();break}
  case 'goalsEdit':{const p=S.profile;ui.sheet={type:'goals',g:[...(p.goals||[])],av:[0,1,2,3,4,5,6].map(availOf)};sheet();break}
- case 'goalTog':{const g=ui.sheet.g,i=g.indexOf(v);if(i>=0)g.splice(i,1);else if(g.length<3)g.push(v);else{toast('Máximo 3 objetivos');break}sheet();break}
+ case 'goalTog':{const g=ui.sheet.g,i=g.indexOf(v);if(i>=0)g.splice(i,1);else if(g.length<GMAX)g.push(v);else{toast('Máximo '+GMAX+' objetivos');break}const y=$('modal').querySelector('.modal>div').scrollTop;sheet();$('modal').querySelector('.modal>div').scrollTop=y;break}
  case 'goalsSave':{const sh=ui.sheet;if(!sh.g.length){info('Escolhe um objetivo','Escolhe pelo menos um objetivo para a app poder sugerir os treinos.');break}if(!sh.av.some(x=>x>0)){info('Sem tempo disponível','Marca pelo menos um dia com minutos de treino.');break}S.profile.goals=sh.g;S.profile.avail=sh.av;save();ui.sheet=null;sheet();ui.mins=null;ui.focus=null;ui.tab='hoje';render();toast('Objetivos guardados');break}
  case 'testSnooze':{const d=new Date();d.setDate(d.getDate()+3);S.profile.testSnooze=ymd(d);save();render();toast('Lembro-te daqui a 3 dias');break}
  case 'skipTests':{ui.skipTests=true;render();break}

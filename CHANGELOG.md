@@ -1,4 +1,13 @@
 # Registo de alterações
+## 1.24 — 26/12/2026
+- Seis objetivos novos: glúteos mais fortes, pontapés mais altos, golpes mais fortes, defesa e contra-ataque, ritmo de combate e ganhar músculo. Ao todo são 13, em 3 grupos.
+- Dá para escolher até 5 objetivos. Os 3 primeiros mantêm o peso que tinham; o 4.º e o 5.º contam pouco. A partir de 4, a app avisa que o foco se divide.
+- Ao escolher, a app diz o que cada objetivo muda nos treinos e em que estudos se baseia.
+- Glúteos: ponte, afundos e peso morto passam à frente nos treinos de força, conforme o material. Dois treinos novos na lista (com e sem pesos), um teste novo ("Ponte numa perna") e uma zona nova no plano de melhoria. É um objetivo de força e não de postura: reforçar esta zona não mudou a posição da bacia nos estudos.
+- Os objetivos com foco (mãos, pernas, defesa, combinações) fazem esses treinos de kickboxing aparecer mais vezes. Perto do exame alternam com a lista do exame, menos nas últimas 2 semanas.
+- Força nunca é sugerida em dois dias seguidos, mesmo com vários objetivos de força.
+- Os objetivos já guardados mantêm-se. O esquema continua a ser o 1. As fotografias da postura (1.20) continuam noutro ramo.
+
 ## 1.23 — 26/12/2026
 - Plano de melhoria: a app lê os testes e os números da avaliação postural, diz o que está bem e o que está fraco, cruza com os objetivos e escolhe 2 pontos para começar, com exercícios, dose e meta. Funciona logo com o primeiro valor e com testes por fazer.
 - Sequência em 3 etapas: agora, a seguir e mais à frente, até ao cinto. Só se avança quando os testes mostram que se chegou à meta.
