@@ -1,5 +1,5 @@
 /* DOJO Kick: funciona sem rede. Os registos ficam no localStorage e nunca passam por aqui. */
-const CACHE = 'dojo-kick-v1.28';
+const CACHE = 'dojo-kick-v1.29';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))).then(() => self.skipWaiting()));

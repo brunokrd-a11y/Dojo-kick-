@@ -188,7 +188,9 @@ function wstep(kind,secs,label,cue,img,x){return Object.assign({kind,secs,label,
 function buildStrength(mins,v,level,kit=KITALL){
  const total=Math.round(mins*60),prep=5,warm=mins<=5?45:mins<=10?60:mins<=20?120:180,minCool=30;
  const ex=strengthPlan(v,null,kit),pairs=[[ex[0],ex[1]],[ex[2],ex[3]],[ex[4],ex[5]]];
- const PR=30,PLN=planoOf(kit),dica=goalDica();let RR=level<=2?60:level===3?75:90;const avail=total-prep-warm-minCool;
+ /* prevenção: 1 série de cada no fim da Força B a partir de 20 min, e também na Força A a partir de 30. Fica de fora com muitas dores ou nas 2 semanas antes do exame, porque ao início deixa dorido */
+ const fase=planPhase(S),pv=mins>=(v==='B'?20:30)&&!muitasDores()&&!(fase&&fase.k==='afinar')?[['nordic',40],['copen',60]]:[],pvT=pv.length?60+40+30+60:0;
+ const PR=30,PLN=planoOf(kit);let RR=level<=2?60:level===3?75:90;const avail=total-prep-warm-minCool-pvT;
  const r=[0,0,0],cost=()=>{const n=r[0]+r[1]+r[2];return n?pairs.reduce((a,p,i)=>a+r[i]*(exW(p[0])+exW(p[1])+PR+RR),0)-RR:0};
  for(const [i,tgt] of [[0,1],[0,2],[1,1],[1,2],[2,1],[2,2],[0,3],[1,3],[2,3]]){if(r[i]!==tgt-1)continue;r[i]++;if(cost()>avail){r[i]--}}
  if(!r[0])r[0]=1;
@@ -199,9 +201,10 @@ function buildStrength(mins,v,level,kit=KITALL){
  steps.push(wstep('warm',ap,...approach(ex[0]),ex[0],{ex:ex[0]}));
  let k=0;
  pairs.forEach((pr,pi)=>{for(let s=1;s<=r[pi];s++){
-  pr.forEach((id,j)=>{const e=EX[id];k++;steps.push(wstep('work',exW(id),e.n,(plDose(PLN,id)||e.rx)+' · '+e.c[0]+' Toca em Feito quando acabares a série.'+dica,id,{ex:id,set:s,sets:r[pi],round:k}));
+  pr.forEach((id,j)=>{const e=EX[id];k++;steps.push(wstep('work',exW(id),e.n,(plDose(PLN,id)||rxOf(id))+' · '+e.c[0]+' Toca em Feito quando acabares a série.'+goalDica(id),id,{ex:id,set:s,sets:r[pi],round:k}));
    steps.push(j===0?wstep('rest',PR,'Troca para '+EX[pr[1]].n,'Prepara o próximo exercício.',pr[1]):wstep('rest',RR,'Descanso','Respira fundo e bebe água. Antes da próxima série: quantas repetições te sobraram?','calm'))})}});
  steps.pop();
+ if(pv.length)pv.forEach(([id,secs],i)=>{k++;steps.push(i?wstep('rest',30,'Troca para '+EX[id].n,'Prepara o próximo exercício.',id):wstep('rest',60,'Prevenção de lesões','Últimos dois exercícios, 1 série de cada.',id));steps.push(wstep('work',secs,EX[id].n,EX[id].rx+' · '+EX[id].c[0]+' Toca em Feito quando acabares.',id,{ex:id,set:1,sets:1,round:k}))});
  const nw=steps.filter(s=>s.kind==='work').length;steps.forEach(s=>{if(s.kind==='work')s.rounds=nw});
  let cool=total-sumSecs(steps);const st=rot(MOBX.filter(x=>x!=='deadHang'),weekIdx()+(v==='B'?3:0)),nc=Math.max(1,Math.min(4,Math.floor(cool/40)));const cs=Math.floor(cool/nc);
  for(let i=0;i<nc;i++){const id=st[i];steps.push(wstep('cool',i===nc-1?cool-cs*(nc-1):cs,EX[id].n,EX[id].c[0],id,{ex:id}))}
@@ -254,6 +257,9 @@ function buildKw(w,kit){if(w.type)return buildW(w,kit);const rs=kwRounds(w);
 const kwMins=id=>Math.round(sumSecs(buildKick(id))/60);
 
 /* ====== Treinos por categoria ====== */
+/* v1.29: prevenção de lesões. Provado em futebolistas e noutros desportos, não em kickboxing */
+EX.nordic={n:'Nórdico para trás da coxa',eq:'Algo pesado que prenda os pés',rx:'3–6 repetições lentas',yt:'nordic hamstring exercise beginner',c:['De joelhos numa almofada, com os calcanhares presos debaixo de um sofá pesado ou seguros por alguém.','Corpo direito dos joelhos à cabeça. Inclina-te à frente o mais devagar que conseguires.','Quando não aguentares, apoia as mãos no chão e empurra para voltar. Começa com 3: é normal ficar dorido nas primeiras vezes. Se não tens onde prender os pés, faz ponte numa perna.']};
+EX.copen={n:'Prancha lateral para a virilha',eq:'Sofá ou banco firme',rx:'5–10 por lado',yt:'copenhagen adduction exercise beginner',c:['De lado, apoiado no antebraço, com a perna de cima pousada no sofá.','Sobe a anca e junta a perna de baixo à de cima. Desce devagar em 3 segundos.','Para começar, apoia no sofá o joelho e não o pé. Sem dor na virilha.']};
 EX.legSwing={n:'Balanços de perna',eq:'Parede para apoio',rx:'10–15 por perna',yt:'leg swings dynamic warm up',c:['Apoia uma mão na parede.','Balança a perna à frente e atrás, depois de lado, sem forçar.','Aumenta a amplitude aos poucos.']};
 EX.armCircle={n:'Círculos de braços e ombros',eq:'Nenhum',rx:'10 para cada lado',yt:'arm circles shoulder mobility',c:['Braços estendidos, círculos pequenos.','Aumenta até círculos grandes.','Troca o sentido.']};
 const CATS=[
@@ -268,6 +274,7 @@ const LW=[
  {id:'fA',cat:'forca',type:'pairs',n:'Força A (plano da semana)',d:'O treino de segunda-feira: 3 pares de exercícios, corpo inteiro. Muda de 2 em 2 semanas.',img:'pullup',plan:'A',sets:2,rr:75,cool:2},
  {id:'fB',cat:'forca',type:'pairs',n:'Força B (plano da semana)',d:'O treino de quarta-feira: 3 pares de exercícios, corpo inteiro. Muda de 2 em 2 semanas.',img:'deadlift',plan:'B',sets:2,rr:75,cool:2},
  {id:'fSup',cat:'forca',type:'pairs',n:'Parte de cima e postura',d:'Costas, peito e ombros, com exercícios para a postura.',img:'row',pairs:[['pullup','pushup'],['row','ohp'],['reverseFly','chinTuck']],sets:3,rr:75,cool:2},
+ {id:'prev',cat:'forca',type:'pairs',n:'Prevenir lesões: virilha e coxa',d:'Dois exercícios que, em futebolistas, baixaram as lesões na virilha e atrás da coxa. Uma vez por semana chega para manter.',img:'copen',pairs:[['nordic','copen']],sets:2,rr:60,cool:1},
  {id:'fInf',cat:'forca',type:'pairs',n:'Pernas e anca para pontapés',d:'Pernas, glúteos e abdominais para pontapés mais fortes e estáveis.',img:'lunge',pairs:[['gobletSquat','hangKnee'],['rdl','plank'],['lunge','deadBug']],sets:3,rr:75,cool:2},
  {id:'gl15',cat:'forca',type:'pairs',n:'Glúteos sem material',d:'Ponte numa perna, afundos e extensão de anca, com o peso do corpo. Abdominais e flexões pelo meio para descansar os glúteos.',img:'bridge1',pairs:[['bridge1','deadBug'],['lungeBw','plank'],['donkey','pushup']],sets:2,rr:45,cool:1},
  {id:'gl30',cat:'forca',type:'pairs',n:'Glúteos com pesos',d:'Peso morto, ponte com barra e afundos, com peito e costas pelo meio para descansar as pernas.',img:'bridge',pairs:[['deadlift','pushup'],['bridge','row'],['lunge','plank']],sets:3,rr:75,cool:2},
@@ -305,14 +312,14 @@ const kwFits=(w,kit)=>kwNeeds(w).every(n=>n.some(x=>kit.includes(x)));
 const kwLacks=(w,kit)=>kwNeeds(w).filter(n=>!n.some(x=>kit.includes(x))).map(n=>n.map(x=>KIT.find(k=>k[0]===x)[1].toLowerCase()).join(' ou ')).join(', ');
 const catKit=()=>ui.ck||kitOn(today());
 function wRounds(w,kit=catKit()){const r=wRows(w,kit);return kit.includes('corda')?r:r.map(x=>x[2]==='rope'?[noRope(x[0]),x[1],'skip']:x)}
-function wRows(w,kit){if(w.type==='pairs'){const pr=w.plan?(()=>{const e=strengthPlan(w.plan,null,kit);return [[e[0],e[1]],[e[2],e[3]],[e[4],e[5]]]})():w.pairs;return pr.flat().map(id=>[EX[id].n,EX[id].rx+' · '+w.sets+' séries',id])}
+function wRows(w,kit){if(w.type==='pairs'){const pr=w.plan?(()=>{const e=strengthPlan(w.plan,null,kit);return [[e[0],e[1]],[e[2],e[3]],[e[4],e[5]]]})():w.pairs;return pr.flat().map(id=>[EX[id].n,rxOf(id)+' · '+w.sets+' séries',id])}
  if(w.type==='hold')return w.items.map(([id,r])=>[EX[id].n,(w.mode==='mob'?'movimento ':'')+(r>1?r+' × ':'')+w.secs+' s'+(UNI[id]?' por lado':''),id]);
  if(w.type==='plan')return mobList(kit).map(id=>[EX[id].n,'30 s',id]);return kwRounds(w)}
 function buildW(w,kit=KITALL){const steps=[{kind:'prep',secs:5,label:'Prepara-te',cue:'Tens o material à mão?',img:'guard'}];
  const coolSt=n=>{const ST=['hipFlexor','hamstring','chest','deepSquat'];for(let i=0;i<n;i++){const id=ST[i%ST.length];steps.push({kind:'cool',secs:60,label:EX[id].n,cue:EX[id].c[0],img:id,ex:id})}};
  if(w.type==='pairs'){const pr=w.plan?(()=>{const e=strengthPlan(w.plan,null,kit);return [[e[0],e[1]],[e[2],e[3]],[e[4],e[5]]]})():w.pairs,W=w.W||40,n=pr.length*w.sets*2;let k=0;
   steps.push({kind:'warm',secs:60,label:'Saltar à corda (leve)',cue:EX.rope.c[0],img:'rope',ex:'rope'},{kind:'warm',secs:60,label:approach(pr[0][0])[0],cue:approach(pr[0][0])[1],img:pr[0][0],ex:pr[0][0]});
-  pr.forEach(p=>{for(let s=1;s<=w.sets;s++)p.forEach((id,j)=>{k++;steps.push({kind:'work',secs:exW(id,W),label:EX[id].n,cue:EX[id].rx+' · '+EX[id].c[0]+' Toca em Feito quando acabares a série.',img:id,ex:id,set:s,sets:w.sets,round:k,rounds:n});
+  pr.forEach(p=>{for(let s=1;s<=w.sets;s++)p.forEach((id,j)=>{k++;steps.push({kind:'work',secs:exW(id,W),label:EX[id].n,cue:rxOf(id)+' · '+EX[id].c[0]+' Toca em Feito quando acabares a série.',img:id,ex:id,set:s,sets:w.sets,round:k,rounds:n});
    steps.push(j===0?{kind:'rest',secs:30,label:'Troca para '+EX[p[1]].n,cue:'Prepara o próximo exercício.',img:p[1]}:{kind:'rest',secs:w.rr,label:'Descanso',cue:'Respira e bebe água. Quantas repetições te sobraram?',img:'calm'})})});
   steps.pop();coolSt(w.cool||1);steps.push({kind:'cool',secs:30,label:'Respiração',cue:'Inspira 4 s, expira 6 s.',img:'calm'});return steps}
  if(w.type==='hold'){if(w.warm)steps.push(WALK(w.warm*60));let k=0;const tot=w.items.reduce((a,[id,r])=>a+r*(UNI[id]?2:1),0);
@@ -359,7 +366,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.28',AKEY=KEY+'.auto';
+const APPV='1.29',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -686,6 +693,8 @@ const STL=[88,92,0],STN=[92,92,0],HANG=[86,84],GYM={
  rope:[F({t:-88,la:[84,14],ra:[100,14],ll:[84,98,0],rl:[90,98,0],x:'rope',rp:'up'}),F({dy:-13,t:-88,la:[84,22],ra:[100,22],ll:[82,98,42],rl:[88,100,42],x:'rope',rp:'down'})]
 };
 const reX=(k,x)=>GYM[k].map(f=>({...f,p:{...f.p,x}}));
+GYM.nordic=[F({dx:-10,dy:36,t:-90,la:[62,-50],ra:[74,-44],ll:[90,178,178],rl:[90,178,178],x:'sofaP'}),F({dx:14,dy:45,t:-50,la:[56,20],ra:[66,30],ll:[130,178,178],rl:[130,178,178],x:'sofaP'},['rl','ll'],[{l:'ra',ang:90}])];
+GYM.copen=[F({dx:18,dy:62,t:-166,la:[90,180,1,.4],ra:[-84,-88],ll:[-10,-10,-70],rl:[10,9,-60],x:'sofaL'}),F({dx:18,dy:49,t:-177,la:[90,180,1,.4],ra:[-88,-90],ll:[-2,-2,-70],rl:[5,5,-60],x:'sofaL'},['rl'],[{l:'rl',ang:-90}])];
 Object.assign(GYM,{rowDb:reX('row','db'),rdlDb:reX('rdl','db'),ohpBb:reX('ohp','bb'),chinup:reX('pullup','bar'),
  squat:[F({dx:6,t:-88,la:[76,30],ra:[88,40],ll:STL,rl:STN}),F({dx:-22,dy:40,t:-62,la:[4,-4],ra:[10,0],ll:[-4,106,0],rl:[4,106,0]},['rl','ll'],[{l:'ra',ang:-90}])],
  lungeBw:[F({dx:-2,t:-89,la:[70,-20],ra:[84,-10],ll:STL,rl:STN}),F({dx:-4,dy:36,t:-86,la:[70,-20],ra:[84,-10],ll:[2,92,0],rl:[104,172,125]},['ll','rl'],[{l:'ra',ang:-90}])],
@@ -763,6 +772,8 @@ function drawFrame(fr,tr){const p=fr.p,q=skel(p),gym=p.gym,X=p.x||'',sg=q.fl,H=q
  if(X==='wall')s+=`<rect x="${n(H[0]-26)}" y="2" width="14" height="183" rx="2" fill="url(#fgSteel)" opacity=".55"/>`;
  if(X==='wallF')s+='<rect x="131" y="2" width="14" height="183" rx="2" fill="url(#fgSteel)" opacity=".55"/>';
  if(X==='post'){const x=q.ra[2][0]-11;s+=`<rect x="${n(x)}" y="6" width="9" height="179" rx="2" fill="url(#fgSteel)" opacity=".7"/>`}
+ if(X==='sofaP'){const x=q.rl[2][0]-20;s+=`<rect x="${n(x)}" y="140" width="34" height="27" rx="5" fill="#3a3f4a" stroke="#08080a" stroke-width="1.6"/><rect x="${n(x)}" y="140" width="34" height="5" rx="2.5" fill="var(--acc)" opacity=".7"/>`}
+ if(X==='sofaL'){s+='<rect x="146" y="157" width="40" height="26" rx="5" fill="#3a3f4a" stroke="#08080a" stroke-width="1.6"/><rect x="146" y="157" width="40" height="5" rx="2.5" fill="var(--acc)" opacity=".7"/>'}
  const plate=c=>`<circle cx="${n(c[0])}" cy="${n(c[1])}" r="16" fill="#1c1e24" stroke="#08080a" stroke-width="2"/><circle cx="${n(c[0])}" cy="${n(c[1])}" r="13" fill="none" stroke="var(--acc)" stroke-width="2.6"/><circle cx="${n(c[0])}" cy="${n(c[1])}" r="7" fill="#33373f"/><circle cx="${n(c[0])}" cy="${n(c[1])}" r="2.6" fill="#dfe3ea"/>`;
  const db=(c,v)=>`<g transform="translate(${n(c[0])},${n(c[1])})${v?' rotate(90)':''}"><rect x="-7" y="-2" width="14" height="4" fill="#cfd4dc"/>${[-1,1].map(k=>`<rect x="${k<0?-13:7}" y="-7" width="6" height="14" rx="2" fill="#2c3038" stroke="#08080a" stroke-width="1.4"/><rect x="${k<0?-13:11}" y="-7" width="2" height="14" rx="1" fill="var(--acc)"/>`).join('')}</g>`;
  const grip=a=>pt(q[a][2][0],q[a][2][1],p[a][1],3);
@@ -885,13 +896,14 @@ const GOALS=[
  ['tecnica','Técnica de kickboxing',{kick:1},{g:'kick',d:'Mais kickboxing, a rodar por mãos, pernas, defesa e combinações.'}],
  ['altos','Pontapés mais altos',{mob:.8,kick:.4},{g:'kick',d:'Mais mobilidade, com os alongamentos da coxa e da anca à frente. No kickboxing, mais treinos de pernas.',ex:['hamstring','hipFlexor','deepSquat'],foco:['pernas'],kw:['altos','pernas30','fl20','mo10'],
   ci:['Alongar de forma continuada aumenta a flexibilidade atrás da coxa. Não encontrei estudos que meçam quanto isso sobe a altura dos pontapés.','Evidência boa para a flexibilidade',[['Medeiros 2016',27458757]]]}],
- ['potencia','Golpes mais fortes',{forca:.8,kick:.5},{g:'kick',d:'Mais força de pernas, com peso morto e agachamento à frente. No kickboxing, mais treinos de mãos e de pernas.',ex:['deadlift','gobletSquat','squat','rdl','rdlDb','bridge1'],foco:['maos','pernas'],kw:['fInf','f45'],
+ ['potencia','Golpes mais fortes',{forca:.8,kick:.5},{g:'kick',d:'Mais força de pernas, com peso morto e agachamento à frente. Ao fim de umas semanas, passam a 5 a 8 repetições com a carga acertada à tua força. No kickboxing, mais treinos de mãos e de pernas.',ex:['deadlift','gobletSquat','squat','rdl','rdlDb','bridge1'],foco:['maos','pernas'],kw:['fInf','f45'],dicaPeso:'Sobe depressa, com controlo, e desce devagar.',
   ci:['Em pugilistas, quem tem mais força de pernas dá socos mais fortes. É uma associação: ainda não está provado que o treino de força seja a causa.','Evidência limitada',[['Beattie 2022',35836314],['Dunn 2022',32218063]]]}],
  ['defesa','Defesa e contra-ataque',{kick:1},{g:'kick',d:'Mais kickboxing, com treinos de defesa e deslocamentos mais vezes.',foco:['defesa'],kw:['defesa'],
   ci:['Atletas experientes de desportos de combate antecipam melhor os ataques e reagem mais depressa do que os menos experientes. Os reflexos contra um adversário treinam-se na escola, a pares: sozinho treinas o gesto.','Diferença bem medida, efeito do treino por provar',[['Zhang 2022',36389534]]]}],
  ['combate','Ritmo de combate',{cond:.7,kick:.7},{g:'kick',d:'Divide-se entre condição física e kickboxing, com mais combinações e defesa.',foco:['combos','defesa'],kw:['combate','combate45','hiit'],
   ci:['Em atletas de desportos de combate, os intervalos intensos melhoraram o fôlego e a potência em esforços repetidos.','Evidência boa',[['Yue 2025',40415789],['Vasconcelos 2020',31904713]]]}],
- ['forca','Força',{forca:1},{g:'forca',d:'Mais treinos de força, de corpo inteiro.'}],
+ ['forca','Força',{forca:1},{g:'forca',d:'Mais treinos de força, de corpo inteiro. Ao fim de umas semanas a registar os pesos, os exercícios principais passam a 5 a 8 repetições, com a carga calculada a partir do que levantas.',
+  ci:['A força máxima sobe mais com cargas pesadas, 2 a 3 séries e pelo menos 2 treinos por semana. As cargas médias também a fazem subir.','Evidência boa',[['ACSM 2026',41843416],['Lopez 2021',33433148]]]}],
  ['gluteos','Glúteos mais fortes',{forca:1},{g:'forca',d:'Mais treinos de força, com ponte, afundos e peso morto à frente, conforme o material. Entra no plano de melhoria com o teste “Ponte numa perna”.',ex:['bridge','deadlift','bridge1','lunge','lungeBw','rdlDb','rdl'],kw:['gl15','gl30','fInf'],
   ci:['O treino de força faz crescer os glúteos (11 estudos). Numa comparação com 34 pessoas, ponte com carga e agachamento deram ganhos parecidos. Reforçar esta zona não mudou a posição da bacia nos estudos: por isso é um objetivo de força, separado da postura.','Evidência boa para os glúteos, sem efeito provado na postura da bacia',[['Krause Neto 2025',40276368],['Plotkin 2023',37877099],['Warneke 2024',38834878]]]}],
  ['massa','Ganhar músculo',{forca:1.3},{g:'forca',d:'É o objetivo que mais puxa por treinos de força. Cada série acaba mais perto do limite.',kw:['f45','f30','pc30','ht30','el30'],dica:'Para ganhar músculo, acaba quando só conseguias fazer mais 1 ou 2.',
@@ -908,7 +920,7 @@ const myGoals=()=>(S.profile.goals||[]).map((k,i)=>({G:GOALS.find(x=>x[0]===k),w
 const goalEx=c=>[...new Set(myGoals().flatMap(o=>o.G[3].ex||[]).filter(id=>plCat(id)===c))];
 const goalFoco=f=>myGoals().reduce((s,o)=>s+((o.G[3].foco||[]).includes(f)?o.w:0),0);
 const goalKw=w=>myGoals().reduce((s,o)=>s+((o.G[3].kw||[]).includes(w.id)||(w.exam&&o.G[0]==='exame')?o.w:0),0);
-const goalDica=()=>myGoals().map(o=>o.G[3].dica).filter(Boolean).map(t=>' '+t).join('');
+const goalDica=id=>myGoals().flatMap(o=>[o.G[3].dica,EX[id].load&&o.G[3].dicaPeso]).filter(Boolean).map(t=>' '+t).join('');
 const gLinks=ci=>`${esc(ci[0])} <span class="mu">${esc(ci[1])}: ${ci[2].map(([n,u])=>`<a href="${PM(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">${esc(n)}</a>`).join(', ')}.</span>`;
 /* na justificação do treino: o que os objetivos novos mudaram mesmo neste treino */
 function goalWhy(r,focus){if(r&&r.rec)return '';const c=focusCat(focus),L=myGoals().filter(o=>o.G[2][c]&&o.G[3].ci),out=[];if(!L.length)return '';
@@ -995,7 +1007,7 @@ function prevGroups(steps){const out=[];let g=null,part=0;
  for(const s of steps){if(s.kind==='rest'&&/^Agora: /.test(s.label)){part++;g=null;continue}if(s.kind==='prep'||s.kind==='rest')continue;
   if(!g||g.kind!==s.kind)out.push(g={kind:s.kind,part,items:[]});
   const label=s.label.replace(/ · lado (direito|esquerdo)$/,''),x=g.items.find(i=>i.label===label&&i.img===s.img);
-  if(x){x.secs.push(s.secs);if(s.label!==label)x.side=1}else g.items.push({label,img:s.img,ex:s.ex,cue:s.kind==='work'&&s.ex&&EX[s.ex]?EX[s.ex].rx+' · '+EX[s.ex].c[0]:s.cue||'',set:s.set,side:s.label!==label,kind:s.kind,secs:[s.secs]})}
+  if(x){x.secs.push(s.secs);if(s.label!==label)x.side=1}else g.items.push({label,img:s.img,ex:s.ex,cue:s.kind==='work'&&s.ex&&EX[s.ex]?rxOf(s.ex)+' · '+EX[s.ex].c[0]:s.cue||'',set:s.set,side:s.label!==label,kind:s.kind,secs:[s.secs]})}
  return out}
 function prevTime(x){const n=x.secs.length;if(n===1)return mmss(x.secs[0]);return x.secs.every(v=>v===x.secs[0])?`${n} × ${mmss(x.secs[0])}`:`${n} × (${mmss(x.secs.reduce((a,v)=>a+v,0))})`}
 function prevSheet(sh){const p=prevOf(sh);if(!p)return '';const G=prevGroups(p.steps),nw=new Set(G.filter(g=>g.kind==='work').flatMap(g=>g.items.map(i=>i.label))).size;let last=-1;
@@ -1450,6 +1462,8 @@ function vMore(){
  <li><b>Pouco tempo:</b> exercícios multiarticulares, 6–15 repetições, pelo menos 4 séries por músculo por semana e supersets de músculos diferentes, que cortam o tempo quase para metade (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/" target="_blank" rel="noopener noreferrer">Iversen 2021</a>).</li>
  <li><b>Peso do corpo:</b> em séries até ao limite, o músculo cresce de forma parecida com cargas leves ou pesadas, mas a força máxima sobe mais com cargas maiores (<a href="${PM(33433148)}" target="_blank" rel="noopener noreferrer">Lopez 2021</a>). As trocas de exercícios por material são escolha da app.</li>
  <li><b>Flexibilidade:</b> a força com pesos e amplitude completa melhora a amplitude tanto como alongar (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8067745/" target="_blank" rel="noopener noreferrer">Afonso 2021</a>, <a href="${PM(36622555)}" target="_blank" rel="noopener noreferrer">Alizadeh 2023</a>); para ganhar flexibilidade, cerca de 10 min de alongamento por músculo por semana, sem dor (<a href="https://doi.org/10.1007/s40279-024-02143-9" target="_blank" rel="noopener noreferrer">Ingram 2024</a>).</li>
+ <li><b>A tua carga:</b> calcula-se do peso, das repetições e das que sobravam no teu último registo. Com 10 repetições ou menos, esta conta acerta bem na força máxima (<a href="${PM(16937972)}" target="_blank" rel="noopener noreferrer">Reynolds 2006</a>). Subir no máximo cerca de 10% de cada vez, salvo quando o disco ou halter seguinte já é mais do que isso, é uma regra da app.</li>
+ <li><b>Prevenção de lesões:</b> o nórdico cortou para cerca de metade as lesões atrás da coxa em vários desportos (<a href="${PM(30808663)}" target="_blank" rel="noopener noreferrer">van Dyk 2019</a>), e poucas séries chegam (<a href="${PM(31502142)}" target="_blank" rel="noopener noreferrer">Cuthbert 2020</a>). A prancha lateral baixou os problemas na virilha em 41% em futebolistas (<a href="${PM(29891614)}" target="_blank" rel="noopener noreferrer">Harøy 2019</a>). Não há estudos em kickboxing.</li>
  <li><b>Pares de exercícios:</b> alternar zonas diferentes mantém o rendimento; duas seguidas para a mesma zona baixam-no (<a href="${PM(39903375)}" target="_blank" rel="noopener noreferrer">Zhang 2025</a>).</li>
  <li><b>Aquecer:</b> primeiro subir a temperatura, depois mobilidade dinâmica, no fim golpes leves (<a href="${PM(21373870)}" target="_blank" rel="noopener noreferrer">Behm 2011</a>). Alongar parado 60 s ou mais logo antes baixa um pouco o rendimento, por isso fica para o fim (<a href="${PM(26642915)}" target="_blank" rel="noopener noreferrer">Behm 2016</a>).</li>
  <li><b>Corda:</b> é esforço intenso, mesmo a ritmo normal (<a href="${PM(7421480)}" target="_blank" rel="noopener noreferrer">Town 1980</a>). Por isso não entra nos treinos de mobilidade nem no cardio moderado.</li>
@@ -1544,7 +1558,7 @@ function drawRun(){const el=$('run');if(!R){el.className='';runKey=null;return}c
  const total=R.steps.length,nx=runNext(),v=nx||s,after=R.steps[R.idx+1],nextS=nx?null:after&&after.kind==='prep'?R.steps[R.idx+2]:after,isSet=s.kind==='work'&&s.set;
  const roundTxt=/^Agora: /.test(s.label)?s.label:s.set?`Série ${s.set}/${s.sets}`:s.round?`Round ${s.round}/${s.rounds}`:({prep:'Preparação',rest:'Descanso',warm:'Aquecimento',cool:'Retorno à calma'}[s.kind]||'');
  const how=nx&&nx.ex&&EX[nx.ex]?EX[nx.ex].c:null,tip=nx&&!/^Troca para /.test(s.label)?s.cue:'';
- const sg=v.set&&v.ex?exSuggest(v.ex):null;const ld=sg?`<p class="sm sug" style="margin:2px 0">🎯 ${esc(sg.t)}</p>`:v.ex&&S.loads&&S.loads[v.ex]?`<p class="sm" style="margin:2px 0">Última carga: <b>${esc(fmtKg(S.loads[v.ex].kg))} kg</b></p>`:'';
+ const sg=v.set&&v.ex?exSuggest(v.ex):null;const ld=sg?`<p class="sm sug" style="margin:2px 0">🎯 ${esc(sg.t)}</p>`:v.ex&&S.loads&&S.loads[v.ex]?`<p class="sm" style="margin:2px 0">Última carga: <b>${esc(fmtKg(S.loads[v.ex].kg))} kg</b></p>`:v.set&&EX[v.ex]&&EX[v.ex].load?`<p class="sm sug" style="margin:2px 0">🎯 ${esc(exPrimeira(v.ex))}</p>`:'';
  el.className='show ph-'+s.kind;
  el.innerHTML=`<div><div class="row" style="justify-content:space-between;padding-top:10px"><span>${esc(R.meta.title||'')}</span><span>${R.idx+1}/${total}</span></div></div>
  <div><div class="mu" style="font-size:20px">${esc(roundTxt)}${nx?' · a seguir:':''}</div><div class="big${nx?' sml':''}" id="rbig">${mmss(rem)}</div><div class="lab">${esc(v.label)}${nx&&nx.set&&nx.sets>1?` <span class="mu sm">série ${nx.set}/${nx.sets}</span>`:''}</div>${how?`<ol class="how">${how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<div class="cue">${esc(v.cue||'')}</div>`}${ld}${v.img?`<div class="fig">${figAnim(v.img)}</div>`:''}<div class="row" style="justify-content:center">${v.img||v.ex?`<button class="ghost sm" data-act="runHow">ⓘ Como fazer e vídeos</button>`:''}${nx?`<button class="ghost sm" data-act="runMore">+15 s</button>`:''}</div>${tip?`<p class="mu sm">${esc(tip)}</p>`:''}${nextS?`<p class="mu sm">A seguir: ${esc(nextS.label)} (${mmss(nextS.secs)})</p>`:''}</div>
@@ -1561,15 +1575,36 @@ const RPEL=['','Muito leve','Leve','Moderado','Algo difícil','Difícil','Difíc
 const fbOf=r=>r<=4?'facil':r>=8?'dificil':'ok';
 const fmtKg=x=>String(Math.round(x*10)/10).replace('.',',');
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.').replace(/^\s*[−–]\s*/,'-'));return isFinite(x)?x:null};
-function exRange(id){const m=/(\d+)\s*[–-]\s*(\d+)/.exec((EX[id]&&EX[id].rx)||'');return m?[+m[1],+m[2]]:[8,12]}
+function exRange(id){const m=/(\d+)\s*[–-]\s*(\d+)/.exec((EX[id]&&rxOf(id))||'');return m?[+m[1],+m[2]]:[8,12]}
 function exUnit(id){return /\d\s*s\b/.test((EX[id]&&EX[id].rx)||'')?'s':'rep'}
 function exInc(id){const q=((EX[id]&&EX[id].eq)||'').toLowerCase();if(q.includes('caneleira')||q.includes('pulseira'))return 0.5;if(q.includes('halter'))return 1;if(q.includes('barra')&&!q.includes('eleva'))return 2.5;return 1}
 const rndTo=(x,st)=>Math.round(x/st)*st;
-function exSuggest(id){const L=(S.exlog||{})[id];if(!L||!L.length)return null;const l=L[L.length-1],[lo,hi]=exRange(id),u=exUnit(id),inc=exInc(id),kg=+l.kg||0,un=u==='s'?' s':' repetições',r=+l.reps||0,rir=+l.rir;
- if(r>=hi&&rir>=2){if(kg){const n=kg+inc;return {kg:n,dir:1,t:`Sobe para ${fmtKg(n)} kg: da última vez fizeste ${r}${un} e ainda sobravam ${rir>=3?'3 ou mais':rir}.`}}return {kg:0,dir:1,t:`Da última vez sobrou margem (${r}${un}): tenta ${hi+(u==='s'?10:2)}${un} ou uma variante mais difícil.`}}
- if(r<lo){if(kg){const n=Math.max(0,rndTo(kg*0.9,inc));return {kg:n,dir:-1,t:`Baixa para ${fmtKg(n)} kg e faz ${lo}–${hi}${un} com boa técnica (da última vez: ${r}).`}}return {kg:0,dir:-1,t:`Da última vez ficaste abaixo (${r}${un}): faz ${lo}–${hi}${un} ou uma variante mais fácil.`}}
- if(kg)return {kg,dir:0,t:`Mantém ${fmtKg(kg)} kg e tenta mais ${u==='s'?'5 s':'1 repetição'} do que da última vez (${r}).`};
+/* ====== v1.29: carga acertada à força de cada um. Parte só do que a pessoa regista (peso, repetições e quantas sobravam) ======
+   Estimativa de 1 repetição máxima pela fórmula de Epley, só com 10 repetições possíveis ou menos: acima disso falha mais (Reynolds 2006).
+   Os limites (subir no máximo 10%, 4 dias e 3 semanas de registos, 28 dias de paragem) são escolhas da app. */
+const muitasDores=()=>{const a=plT('aches');return !!a&&a.v>=4};
+const HVY=['gobletSquat','deadlift','rdl','rdlDb','row','rowDb','floorPress','ohp','ohpBb'];
+const exLogs=id=>{const L=(S.exlog||{})[id];return Array.isArray(L)?L.filter(l=>isObj(l)&&okDate(l.date)):[]};
+const kgLab=id=>/^2 halteres/.test(EX[id].eq)?'kg em cada halter':'kg';
+/* repetições pesadas: só com objetivo de força ou de golpes mais fortes, e depois de treinar o exercício durante algumas semanas */
+function heavyOk(id){if(!HVY.includes(id)||!(S.profile.goals||[]).some(g=>g==='forca'||g==='potencia')||saudeR()==='medico'||muitasDores())return false;
+ const L=exLogs(id).filter(l=>+l.kg>0),D=[...new Set(L.map(l=>l.date))].sort();return D.length>=4&&daysAgo(D[0])>=21&&daysAgo(D[D.length-1])<=28}
+const rxOf=id=>heavyOk(id)?'5–8 repetições':EX[id].rx;
+const rm1=l=>{const n=(+l.reps||0)+(+l.rir||0);return +l.kg>0&&l.rir!=null&&+l.reps>0&&n<=10?+l.kg*(n===1?1:1+n/30):null};
+function exRM(id){const L=exLogs(id).filter(l=>daysAgo(l.date)<=56&&rm1(l));return L.length?{kg:rm1(L[L.length-1]),date:L[L.length-1].date}:null}
+function exSuggest(id){const L=exLogs(id);if(!L.length)return null;const l=L[L.length-1],[lo,hi]=exRange(id),u=exUnit(id),inc=exInc(id),kg=+l.kg||0,un=u==='s'?' s':' repetições',r=+l.reps||0,rir=l.rir==null?0:+l.rir,gap=daysAgo(l.date),down=x=>Math.max(inc,Math.floor(x/inc+1e-9)*inc),K=x=>fmtKg(x)+' '+kgLab(id);
+ if(kg&&muitasDores()){const n=down(Math.max(...L.filter(x=>daysAgo(x.date)<=56).map(x=>+x.kg||0),0)*.5||kg*.5);return {kg:n,dir:0,t:`Usa cerca de ${K(n)}, metade do habitual, enquanto tiveres muitas dores.`}}
+ if(kg&&gap>28){const n=Math.min(kg,down(kg*.9));return {kg:n,dir:0,t:`Não fazes este há ${gap} dias: recomeça com ${K(n)} e vê quantas te sobram.`}}
+ const rm=rm1(l),want=rm?rm/(1+((lo+hi)/2+2)/30):null,h=heavyOk(id)?' Com isto fazes '+lo+' a '+hi+' e sobram 2.':'';
+ if(r+rir>=hi+2){if(kg){if(kg+inc>kg*1.2&&r<hi+3)return {kg,dir:0,t:`Mantém ${K(kg)} e faz até ${hi+3}${un}. O peso seguinte ainda é um salto grande.`};
+   const n=Math.max(kg+inc,Math.min(want?down(want):0,down(kg*1.1)));return {kg:n,dir:1,t:`Sobe para ${K(n)}: da última vez fizeste ${r}${un} com ${fmtKg(kg)} kg e sobravam ${rir>=3?'3 ou mais':rir}.${h}`}}
+  return {kg:0,dir:1,t:`Da última vez sobrou margem (${r}${un}): tenta ${hi+(u==='s'?10:2)}${un} ou uma variante mais difícil.`}}
+ if(r<lo){if(kg>inc){const n=Math.min(kg,Math.max(inc,Math.min(kg-inc,down(want?Math.max(want,kg*.8):kg*.9))));return {kg:n,dir:-1,t:`Baixa para ${K(n)} e faz ${lo}–${hi}${un} com boa técnica (da última vez: ${r}).`}}return {kg,dir:-1,t:`Da última vez ficaste abaixo (${r}${un}): faz ${lo}–${hi}${un} ou uma variante mais fácil.`}}
+ if(kg)return {kg,dir:0,t:r>=hi?`Mantém ${K(kg)} até te sobrarem 2 repetições no fim das ${hi}.`:`Mantém ${K(kg)} e tenta mais ${u==='s'?'5 s':'1 repetição'} do que da última vez (${r}).`};
  return {kg:0,dir:0,t:`Tenta mais ${u==='s'?'5 s':'1 repetição'} do que da última vez (${r}${un}).`}}
+const exPrimeira=id=>EX[id].load?`Primeira vez: escolhe um peso leve, com que faças ${rxOf(id)} e ainda sobrem 3. Regista-o no fim e a app calcula o próximo.`:'';
+function cargaBox(id){if(!EX[id]||!EX[id].load)return '';const s=exSuggest(id),m=exRM(id);
+ return `<div class="why sm" id="cargaBox"><b>A tua carga</b><p>${esc(s?s.t:exPrimeira(id))}</p>${m?`<p class="mu">Força estimada: cerca de ${esc(fmtKg(rndTo(m.kg,exInc(id))))} ${kgLab(id)} numa só repetição, pelo teu registo de ${dm(m.date)}. É uma estimativa para acertar a carga: não a tentes levantar.</p>`:s&&s.kg?'<p class="mu">Para a app estimar a tua força, marca no fim do treino quantas repetições te sobravam.</p>':''}</div>`}
 function daysAgo(d){return Math.round((parse(today())-parse(d))/864e5)}
 function smartTips(){const T=[],ss=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)),last=ss[ss.length-1];
  if(last&&last.pain==='forte'&&daysAgo(last.date)<=2)T.push({t:'Registaste dor forte no último treino. Hoje faz só mobilidade leve, sem esticar a zona que dói, ou descansa. Se a dor continuar, fala com um profissional de saúde.',v:'mob',b:'Mobilidade'});
@@ -1765,7 +1800,7 @@ const PLA=[
   ci:['Os intervalos intensos e o esforço contínuo melhoram ambos o fôlego, com ligeira vantagem dos intervalos.','Evidência boa',[['Milanović 2015',26243014]]]}];
 const plUrl=u=>typeof u==='number'?PM(u):u;
 /* rope sem corda faz-se com saltos no lugar */
-const plPick=(rows,kit)=>{const out=[];for(const o of rows){const x=o.find(([id])=>(id==='rope'||canDo(id,kit))&&!out.some(y=>y.id===id));if(x)out.push({id:x[0],n:x[1]||(x[0]==='rope'&&!kit.includes('corda')?noRope(EX.rope.n):EX[x[0]].n),dose:x[2]||EX[x[0]].rx})}return out};
+const plPick=(rows,kit)=>{const out=[];for(const o of rows){const x=o.find(([id])=>(id==='rope'||canDo(id,kit))&&!out.some(y=>y.id===id));if(x)out.push({id:x[0],n:x[1]||(x[0]==='rope'&&!kit.includes('corda')?noRope(EX.rope.n):EX[x[0]].n),dose:x[2]||rxOf(x[0])})}return out};
 function planoOf(kit=kitUsual()){const g=S.profile.goals||[],L=[];
  for(const a of PLA){const r=a.read();if(!r)continue;const tr=a.t.map(k=>({k,x:testTrend(k)})).filter(o=>o.x&&TWGT[o.x.st]&&dayGap(o.x.l.date,today())<=PLJ).sort((x,y)=>TWGT[y.x.st]-TWGT[x.x.st])[0];
   const need=r.nv+(tr?TWGT[tr.x.st]:0),G=g.reduce((s,k,i)=>s+gW(i)*(a.af[k]||0)/3,0),gs=g.filter(k=>a.af[k]).map(k=>GOALS.find(x=>x[0]===k)[1].toLowerCase());
@@ -1882,7 +1917,7 @@ function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${
  ${sh.les&&lesBy(sh.les)?`<h3>O que conseguiste nesta aula?</h3>${lesBy(sh.les).ok.map((x,i)=>`<p class="sm" style="margin:10px 0 4px">${esc(x)}</p>${chips('les_'+i,[[1,'Consegui'],[0,'Ainda não']])}`).join('')}<p class="mu sm">Se ficarem 2 ou mais por conseguir, a app propõe repetir a aula.</p>`:''}
  ${kick?`<h3>Como sentiste a técnica?</h3>${chips('tech',[[1,'Má'],[2,'Fraca'],[3,'Razoável'],[4,'Boa'],[5,'Muito boa']])}`:''}
  <h3>Dor ou desconforto?</h3>${chips('pain',[['nenhuma','Nenhuma'],['ligeira','Ligeira'],['forte','Forte']])}
- ${strength?`<h3>Última série de cada exercício</h3><p class="mu sm">Peso, repetições (ou segundos) e quantas te sobravam. Serve para ajustar a carga da próxima vez.</p>${exs.map(id=>{const sg=exSuggest(id),lk=(S.loads&&S.loads[id])?S.loads[id].kg:'';return `<div class="exck" style="border-top:1px solid #333;padding-top:8px;margin-top:8px"><b class="sm">${esc(EX[id].n)}</b> <span class="mu sm">${esc(EX[id].rx)}</span><div class="row" style="flex-wrap:nowrap"><label class="grow" style="margin:4px 0">kg<input id="ck_kg_${id}" inputmode="decimal" value="${sg&&sg.kg?fmtKg(sg.kg):lk!==''?fmtKg(lk):''}" placeholder="0"></label><label class="grow" style="margin:4px 0">${exUnit(id)==='s'?'segundos':'repetições'}<input id="ck_r_${id}" inputmode="numeric"></label></div><span class="mu sm">Sobravam:</span>${chips('rir_'+id,[[0,'0'],[1,'1'],[2,'2'],[3,'3+']])}</div>`}).join('')}`:''}
+ ${strength?`<h3>Última série de cada exercício</h3><p class="mu sm">Peso, repetições (ou segundos) e quantas te sobravam. É com isto que a app acerta a carga à tua força.</p>${exs.map(id=>{const sg=exSuggest(id),lk=(S.loads&&S.loads[id])?S.loads[id].kg:'';return `<div class="exck" style="border-top:1px solid #333;padding-top:8px;margin-top:8px"><b class="sm">${esc(EX[id].n)}</b> <span class="mu sm">${esc(rxOf(id))}</span><div class="row" style="flex-wrap:nowrap"><label class="grow" style="margin:4px 0">${kgLab(id)}<input id="ck_kg_${id}" inputmode="decimal" value="${sg&&sg.kg?fmtKg(sg.kg):lk!==''?fmtKg(lk):''}" placeholder="0"></label><label class="grow" style="margin:4px 0">${exUnit(id)==='s'?'segundos':'repetições'}<input id="ck_r_${id}" inputmode="numeric"></label></div><span class="mu sm">Sobravam:</span>${chips('rir_'+id,[[0,'0'],[1,'1'],[2,'2'],[3,'3+']])}</div>`}).join('')}`:''}
  ${kick?`<details class="sm" style="margin-top:10px"><summary>Pulsação (opcional)</summary><p class="mu sm">Conta 15 s no pulso ou no pescoço e multiplica por 4.</p><div class="row" style="flex-wrap:nowrap"><label class="grow">No fim (bpm)<input id="hr_end" inputmode="numeric"></label><label class="grow">1 min depois<input id="hr_rec" inputmode="numeric"></label></div></details>`:''}
  <label>Nota (opcional)<input id="fnote" placeholder="Ex.: low-kick mais estável"></label><button class="pri wide" data-act="fbSave">Guardar treino</button></div></div>`}
 function afterWorkout(meta,steps){const secs=sumSecs(steps);const exs=[...new Set(steps.filter(s=>s.kind==='work'&&s.set&&s.ex&&EX[s.ex]).map(s=>s.ex))];ui.sheet={type:'feedback',title:meta.title,minutes:Math.round(secs/60),level:meta.level,cat:meta.cat||(exs.length?'forca':'kick'),combo:meta.combo,les:meta.les,exs}}
@@ -1914,8 +1949,8 @@ function sheet(){const m=$('modal'),sh=ui.sheet;if(!sh){m.innerHTML='';return}
  if(sh.type==='tech'){const id=sh.id,ex=EX[id],isExam=ORDER.some(t=>EXAM[t].some(it=>it[1]===id)),title=sh.label||exName(id),ld=S.loads&&S.loads[id];
   m.innerHTML=`<div class="modal"><div><h2>${esc(title)}</h2>${IMG[id]?`<div class="fig" style="max-width:260px;margin:10px auto">${figAnim(id)}</div><div class="fig">${figSVG(id,false)}</div><p class="mu sm">Vista de lado: em cima o movimento, em baixo 1 é o início e 2 o fim. A forma correta é a que o teu treinador ensina.</p>`:''}
   ${sh.cue?`<p><b>${esc(sh.cue)}</b></p>`:''}
-  ${ex?`<p><b>${esc(ex.rx)}</b> <span class="mu sm">· ${esc(ex.eq)}</span></p><ol class="sm" style="padding-left:20px;margin:6px 0">${ex.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:''}
-  ${ex&&ex.load?`<div class="row" style="align-items:flex-end"><label class="grow">Carga que usaste (kg)<input id="ldkg" type="text" inputmode="decimal" autocomplete="off" value="${ld?esc(String(ld.kg)):''}"></label><button data-act="loadSave" data-v="${esc(id)}">Guardar</button></div><p class="mu sm">${ld?'Registado a '+fmt(ld.date)+'. ':''}Quando fizeres o topo das repetições em todas as séries e ainda sobrarem 1–2, sobe 1–2,5 kg na vez seguinte.</p>`:''}
+  ${ex?`<p><b>${esc(rxOf(id))}</b> <span class="mu sm">· ${esc(ex.eq)}</span></p><ol class="sm" style="padding-left:20px;margin:6px 0">${ex.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:''}
+  ${ex?cargaBox(id):''}${ex&&ex.load?`<div class="row" style="align-items:flex-end"><label class="grow">Carga que usaste (${kgLab(id)})<input id="ldkg" type="text" inputmode="decimal" autocomplete="off" value="${ld?esc(String(ld.kg)):''}"></label><button data-act="loadSave" data-v="${esc(id)}">Guardar</button></div><p class="mu sm">${ld?'Registado a '+fmt(ld.date)+'. ':''}Para a app calcular a carga seguinte, regista o treino no fim com as repetições e as que sobravam.</p>`:''}
   ${linksHTML(id,title)}${isExam&&!R?`<div class="row"><button class="pri grow" data-act="drill" data-v="${id}">▶ Treinar 3 rounds</button><button class="st st${statusOf(id)}" data-act="skill" data-v="${id}">${SN[statusOf(id)]}</button></div>`:''}<button class="ghost wide" data-act="sheetClose" style="margin-top:10px">${R?'Voltar ao treino':'Fechar'}</button></div></div>`}
  if(sh.type==='selfcheck'){const it=examList(sh.tg).filter(x=>x.g!=='o');m.innerHTML=`<div class="modal"><div><h2>Como correu o simulacro?</h2><p class="mu sm">Marca o estado de cada técnica com sinceridade. Toca para mudar.</p>${it.map(x=>`<div class="sk"><span>${esc(x.name)}</span><button class="st st${statusOf(x.id)}" data-act="skill" data-v="${x.id}">${SN[statusOf(x.id)]}</button></div>`).join('')}<button class="pri wide" data-act="sheetClose" style="margin-top:10px">Concluído</button></div></div>`}
  if(sh.type==='video')vidSheet(sh)}

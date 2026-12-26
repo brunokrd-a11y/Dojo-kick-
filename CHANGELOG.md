@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.29 — 26/12/2026
+- Cargas acertadas à força de cada um: a app calcula o peso seguinte a partir do último registo (peso, repetições e quantas sobravam). Sobe no máximo cerca de 10%, ou o halter ou disco seguinte; baixa quando ficaste abaixo; recomeça mais leve depois de 28 dias parado e usa metade com muitas dores.
+- Objetivos "Força" e "Golpes mais fortes": os exercícios principais com peso passam a 5 a 8 repetições, mas só depois de 4 treinos registados desse exercício em pelo menos 3 semanas.
+- Na ficha de cada exercício com peso aparece "A tua carga" e a força estimada.
+- Prevenção de lesões: dois exercícios novos com figura, nórdico (atrás da coxa) e prancha lateral para a virilha. Entram 1 vez no fim da Força B a partir de 20 minutos, e também na Força A a partir de 30. Ficam de fora com muitas dores e nas 2 semanas antes do exame. Há também um treino curto só com os dois.
+- O esquema continua a ser o 1.
+
 ## 1.28 — 26/12/2026
 Exercícios verificados com orientações clínicas e revisões científicas. O que mudou:
 - Perguntas de saúde antes do primeiro treino. A app guarda só a data e se há algo a ver com o médico, nunca qual foi a pergunta.
