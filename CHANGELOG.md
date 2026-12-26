@@ -1,4 +1,13 @@
 # Registo de alterações
+## 1.23 — 26/12/2026
+- Plano de melhoria: a app lê os testes e os números da avaliação postural, diz o que está bem e o que está fraco, cruza com os objetivos e escolhe 2 pontos para começar, com exercícios, dose e meta. Funciona logo com o primeiro valor e com testes por fazer.
+- Sequência em 3 etapas: agora, a seguir e mais à frente, até ao cinto. Só se avança quando os testes mostram que se chegou à meta.
+- Botão "Treinar o plano" (10 a 30 minutos, conforme o dia). Os exercícios do plano também passam à frente nos treinos de força e mobilidade e pesam na escolha do treino do dia. "Porquê este treino" diz quando isso acontece.
+- Com dor forte no último treino não há treino do plano. Com muitas dores nos testes fica só mobilidade. Com pouco sono, pouca energia ou exame perto, são 2 séries em vez de 3.
+- A postura conta como pista, não como diagnóstico. Os desvios da bacia não têm exercício de correção, porque os estudos não mostram efeito. Os patamares e a dose são escolhas da app e isso está escrito no plano.
+- Exercício novo com ilustração: joelho à parede, para o tornozelo.
+- O plano não fica guardado: calcula-se dos registos. O esquema continua a ser o 1. Inclui a 1.22; as fotografias da postura (1.20) continuam noutro ramo.
+
 ## 1.22 — 26/12/2026
 - Testes de evolução: cada teste tem um gráfico e a lista de todos os valores com data. Nada sai do histórico, a não ser um valor que a pessoa apague por estar errado.
 - Cada teste compara-se com o valor anterior desse mesmo teste. Antes, comparavam-se só as duas últimas sessões de testes, e um teste feito noutro dia ficava sem comparação. No formulário aparece o último valor de cada teste, com a data.
