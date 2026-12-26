@@ -1,4 +1,12 @@
 # Registo de alterações
+## 1.27 — 26/12/2026
+- O Hoje passa a ser um painel simples: o treino do dia, o treino a seguir, a semana (dias ativos, minutos e semanas seguidas na meta) e quatro números: aulas para o cinto, técnicas prontas, missões e pontos. Cada número abre o sítio com o detalhe.
+- Depois de treinar, o destaque passa para o próximo treino.
+- "Ajustar" junta numa folha o tempo, o foco, como te sentes, o material e o 2.º treino, com um botão para voltar ao treino sugerido. "Porquê este treino" continua no cartão do treino, fechado.
+- Só aparece um aviso de cada vez (carga da semana, objetivos, cópia de segurança ou testes).
+- Nada foi retirado, só mudou de sítio: missões e próximos objetivos estão no percurso (tocar em Missões ou Patamar), o plano maior está no Cinto, as sugestões e os treinos por categoria, favoritos e aulas guiadas em Treinos, o plano de melhoria no Registo, a cópia de segurança e o aspeto em Mais.
+- O esquema continua a ser o 1.
+
 ## 1.26 — 26/12/2026
 - Versões novas: a app avisa quando já há uma mais recente do que a que está aberta, com um botão "Atualizar". Volta a verificar sempre que se regressa à app.
 - Ao abrir, a página deixa de vir da cópia que o navegador guarda durante 10 minutos. Era por isso que uma versão acabada de publicar podia só aparecer à terceira abertura.
