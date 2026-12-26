@@ -72,7 +72,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;border-radiu
 @keyframes cai{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(520px) rotate(540deg)}}
 @keyframes enche{from{width:var(--f)}}.grow-in{animation:enche 1.1s ease-out .2s both}
 @media(prefers-reduced-motion:reduce){.grow-in{animation:none}}
-</style></head><body><main id="app"></main><nav id="nav"></nav><div id="run" aria-live="polite"></div><div id="modal"></div><div id="dlg"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fgHalo"><stop offset="0" stop-color="var(--acc)" stop-opacity=".34"/><stop offset=".6" stop-color="var(--acc)" stop-opacity=".1"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient><linearGradient id="fgFloor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3a42"/><stop offset="1" stop-color="#17171b"/></linearGradient><linearGradient id="fgBag"><stop offset="0" stop-color="#4a4e59"/><stop offset=".45" stop-color="#2d3038"/><stop offset="1" stop-color="#15161a"/></linearGradient><linearGradient id="fgSteel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#dfe3ea"/><stop offset="1" stop-color="#6d727c"/></linearGradient></defs></svg>
+</style></head><body><div id="novaV" role="status"></div><main id="app"></main><nav id="nav"></nav><div id="run" aria-live="polite"></div><div id="modal"></div><div id="dlg"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fgHalo"><stop offset="0" stop-color="var(--acc)" stop-opacity=".34"/><stop offset=".6" stop-color="var(--acc)" stop-opacity=".1"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient><linearGradient id="fgFloor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3a42"/><stop offset="1" stop-color="#17171b"/></linearGradient><linearGradient id="fgBag"><stop offset="0" stop-color="#4a4e59"/><stop offset=".45" stop-color="#2d3038"/><stop offset="1" stop-color="#15161a"/></linearGradient><linearGradient id="fgSteel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#dfe3ea"/><stop offset="1" stop-color="#6d727c"/></linearGradient></defs></svg>
 <script>
 'use strict';
 /* ====== Dados do programa (FPKMT/CNG, Regulamento Prog. Graduações 2024, resumido) ====== */
@@ -348,7 +348,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.24',AKEY=KEY+'.auto';
+const APPV='1.26',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -2030,5 +2030,10 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t.id==='d_pers')ui.pe
 render();
 if(LOADFIX)info('Registos recuperados','Os dados guardados neste aparelho estavam danificados. Foi reposta a cópia automática de '+fmt(LOADFIX)+'.');
 else if(LOADMSG)info(BLOCKED?'Atualiza a app':'Atenção aos teus registos',LOADMSG);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!inClaude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!inClaude){
+ /* v1.26: avisa quando já há uma versão mais recente do que a que está aberta. A cópia guardada tem o número da versão no nome */
+ const verNova=async()=>{try{const n=v=>v.split('.').reduce((x,y)=>x*1000+ +y,0),ks=(await caches.keys()).filter(k=>/^dojo-kick-v\d+\.\d+$/.test(k));if(!ks.some(k=>n(k.slice(11))>n(APPV))||$('novaV').innerHTML)return;
+  $('novaV').innerHTML='<div class="card warn" style="margin:calc(10px + env(safe-area-inset-top)) 14px 0"><b>Há uma versão nova da app</b><p class="mu sm">Os teus registos mantêm-se.</p><button class="pri wide" id="novaBtn">Atualizar</button></div>';$('novaBtn').onclick=()=>location.reload();scrollTo(0,0)}catch(e){}};
+ navigator.serviceWorker.addEventListener('controllerchange',verNova);
+ navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){r.update().catch(()=>{});verNova()}})}).catch(()=>{})}
 </script></body></html>

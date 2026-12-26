@@ -1,5 +1,5 @@
 /* DOJO Kick: funciona sem rede. Os registos ficam no localStorage e nunca passam por aqui. */
-const CACHE = 'dojo-kick-v1.24';
+const CACHE = 'dojo-kick-v1.26';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))).then(() => self.skipWaiting()));
@@ -8,10 +8,11 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dojo-kick-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
+/* no-cache: o GitHub Pages deixa o navegador guardar a página 10 minutos; sem isto, uma versão nova demorava a aparecer */
 async function networkFirst(req) {
   const c = await caches.open(CACHE);
   try {
-    const r = await Promise.race([fetch(req), timeout(4000)]);
+    const r = await Promise.race([fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}), timeout(4000)]);
     if (r && r.ok) c.put(req.mode === 'navigate' ? 'index.html' : req, r.clone());
     return r;
   } catch (err) {

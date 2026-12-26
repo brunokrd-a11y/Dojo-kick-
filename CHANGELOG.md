@@ -1,4 +1,9 @@
 # Registo de alterações
+## 1.26 — 26/12/2026
+- Versões novas: a app avisa quando já há uma mais recente do que a que está aberta, com um botão "Atualizar". Volta a verificar sempre que se regressa à app.
+- Ao abrir, a página deixa de vir da cópia que o navegador guarda durante 10 minutos. Era por isso que uma versão acabada de publicar podia só aparecer à terceira abertura.
+- O esquema continua a ser o 1.
+
 ## 1.24 — 26/12/2026
 - Seis objetivos novos: glúteos mais fortes, pontapés mais altos, golpes mais fortes, defesa e contra-ataque, ritmo de combate e ganhar músculo. Ao todo são 13, em 3 grupos.
 - Dá para escolher até 5 objetivos. Os 3 primeiros mantêm o peso que tinham; o 4.º e o 5.º contam pouco. A partir de 4, a app avisa que o foco se divide.
