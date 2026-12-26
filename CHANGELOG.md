@@ -1,4 +1,17 @@
 # Registo de alterações
+## 1.28 — 26/12/2026
+Exercícios verificados com orientações clínicas e revisões científicas. O que mudou:
+- Perguntas de saúde antes do primeiro treino. A app guarda só a data e se há algo a ver com o médico, nunca qual foi a pergunta.
+- Muitas dores nos testes: o plano passa a ter força leve além da mobilidade, em vez de só mobilidade, sem saltos e com os sinais para ir ao médico. Com dor forte no último treino continua só mobilidade leve, agora sem esticar a zona que dói.
+- Objetivo "Postura": passa a puxar por força das costas e do pescoço, e não só por mobilidade.
+- Aquecimento sempre pela mesma ordem: saltitos, mobilidade dinâmica e golpes leves. Antes a ordem rodava e podia começar pelos golpes.
+- Corda: sai do aquecimento dos treinos de mobilidade e do cardio moderado, porque é esforço intenso.
+- Tabata: 2 minutos de descanso entre os dois blocos.
+- Treinos de força: os pares já não juntam dois exercícios seguidos para a mesma zona, e os exercícios de uma perna de cada vez passam de 40 para 60 segundos.
+- Mobilidade: 2 vezes 30 segundos por lado, como dizia a ficha de cada exercício; antes era só uma. Cada treino tem menos posições, que rodam todos os dias.
+- Textos corrigidos: frequência da força, variação da carga, subidas de carga e lesões, força e flexibilidade.
+- O esquema continua a ser o 1: `profile.saude`.
+
 ## 1.27 — 26/12/2026
 - O Hoje passa a ser um painel simples: o treino do dia, o treino a seguir, a semana (dias ativos, minutos e semanas seguidas na meta) e quatro números: aulas para o cinto, técnicas prontas, missões e pontos. Cada número abre o sítio com o detalhe.
 - Depois de treinar, o destaque passa para o próximo treino.
