@@ -1507,6 +1507,7 @@ const TESTS=[
  ['wall','Nuca à parede (postura)','cm',-1,'De pé com calcanhares, glúteos e costas na parede, olhar em frente. Mede a distância da nuca à parede (0 se toca sem esforço).'],
  ['weight','Peso','kg',0,'De manhã, sempre nas mesmas condições.'],
  ['waist','Perímetro da cintura','cm',0,'Fita à altura do umbigo, no fim de uma expiração normal.'],
+ ['shoulder','Ombros (perímetro)','cm',0,'Fita à volta dos dois ombros, na parte mais larga, por cima dos braços e sempre à mesma altura. Braços soltos ao lado do corpo, no fim de uma expiração normal, sem apertar. Pede ajuda a alguém ou usa um espelho para a fita ficar direita. Mede 2 vezes e escreve a média. Não meças logo a seguir ao treino.'],
  ['sleep','Sono (1 a 5)','/5',1,'Como dormiste nas últimas 2 semanas, de 1 (mal) a 5 (muito bem).'],
  ['energy','Energia no dia a dia (1 a 5)','/5',1,'De 1 (sem energia) a 5 (muita energia).'],
  ['aches','Dores no corpo (1 a 5)','/5',-1,'De 1 (nenhuma) a 5 (muitas). Inclui costas, ombros, joelhos.']];
@@ -1527,7 +1528,7 @@ const TMARG={
  kneeR:[2,0,'Só diferenças de cerca de 2 cm passam o erro da medida.',['Powden 2015',25704110]],
  kneeL:[2,0,'Só diferenças de cerca de 2 cm passam o erro da medida.',['Powden 2015',25704110]],
  reach:[2,0,'A margem é uma escolha da app. A revisão de 129 estudos dá fiabilidade alta a este teste.',FCG],
- wall:[1,0,'A margem é uma escolha da app.'],sleep:[1,0,''],energy:[1,0,''],aches:[1,0,'']};
+ wall:[1,0,'A margem é uma escolha da app.'],shoulder:[3,0,'Não encontrei estudos com a margem do perímetro dos ombros. A app usa a da cintura: medida com fita pela mesma pessoa, só diferenças de mais de 3 cm são uma mudança real com 95% de confiança (2 cm na anca).',['Wang 2010',20865992]],sleep:[1,0,''],energy:[1,0,''],aches:[1,0,'']};
 const testMarg=(k,v)=>Math.max(TMARG[k][0],Math.abs(v)*TMARG[k][1]);
 /* todos os valores de um teste, por data; nos gráficos fica o último de cada dia */
 const testAll=k=>(S.tests||[]).map((t,i)=>({id:t.id,i,date:t.date,v:testVal(t,k),t})).filter(x=>x.v!=null).sort((a,b)=>a.date.localeCompare(b.date)||a.i-b.i);
@@ -1536,14 +1537,15 @@ const dayGap=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 /* A referência só avança quando a mudança passa a margem: assim, subir 1 repetição por mês também acaba por contar.
    A primeira descida fica por confirmar; à segunda seguida conta como descida. */
 function testTrend(k){const D=testDays(k),dir=testDef(k)[3];if(!D.length)return null;const l=D[D.length-1];
- if(D.length<2)return {st:'primeiro',l,n:1};if(!dir)return {st:'neutro',l,ref:D[D.length-2],n:D.length};
+ if(D.length<2)return {st:'primeiro',l,n:1};if(!dir){if(!TMARG[k])return {st:'neutro',l,ref:D[D.length-2],n:D.length};
+  let ref=D[0],from=ref,st='perto';for(const x of D.slice(1)){from=ref;if(Math.abs(x.v-ref.v)>=testMarg(k,ref.v)-1e-9){st='neutro';ref=x}else st='perto'}return {st,l,ref:from,n:D.length,band:ref}}
  let ref=D[0],st='igual',from=ref,low=null;
  for(const x of D.slice(1)){const m=testMarg(k,ref.v)-1e-9,d=(x.v-ref.v)*dir;from=ref;
   if(d>=m){st='melhor';ref=x;low=null}
   else if(d<=-m){if(!low){st='talvez';low=x}else{if((x.v-low.v)*dir>=m){st='melhor';from=low}else st='pior';ref=x;low=null}}
   else{st=dayGap(ref.date,x.date)<21?'cedo':'igual';low=null}}
  return {st,l,ref:from,n:D.length,band:ref}}
-const TST={primeiro:['○','Primeiro valor','var(--mu)'],neutro:['','','var(--mu)'],cedo:['○','Ainda é cedo','var(--mu)'],igual:['=','Sem mudança clara','#ffb300'],melhor:['▲','Melhorou','#4caf50'],talvez:['▼','Desceu, por confirmar','#ffb300'],pior:['▼','Piorou','#ef5350']};
+const TST={primeiro:['○','Primeiro valor','var(--mu)'],neutro:['','','var(--mu)'],perto:['=','Sem mudança clara','var(--mu)'],cedo:['○','Ainda é cedo','var(--mu)'],igual:['=','Sem mudança clara','#ffb300'],melhor:['▲','Melhorou','#4caf50'],talvez:['▼','Desceu, por confirmar','#ffb300'],pior:['▼','Piorou','#ef5350']};
 const tUnit=u=>u[0]==='/'?u:' '+u,tVal=(k,v)=>fmtKg(v).replace('-','−')+tUnit(testDef(k)[2]);
 const dm=d=>parse(d).getDate()+' '+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][parse(d).getMonth()];
 const tDelta=(k,a,b)=>{const d=Math.round((b-a)*10)/10,u=testDef(k)[2];return d?(d>0?'+':'−')+fmtKg(Math.abs(d))+(u[0]==='/'?'':' '+u):'igual'};
@@ -1574,8 +1576,8 @@ function testSpark(k){const D=testDays(k),W=72,H=28;if(D.length<2)return `<svg w
  const t0=+parse(D[0].date),t1=+parse(D[D.length-1].date),v=D.map(x=>x.v),a=Math.min(...v),b=Math.max(...v),X=x=>6+(parse(x.date)-t0)/(t1-t0)*(W-12),Y=x=>b===a?H/2:H-6-(x.v-a)/(b-a)*(H-12),l=D[D.length-1];
  return `<svg width="${W}" height="${H}" aria-hidden="true"><polyline points="${D.map(x=>X(x).toFixed(1)+','+Y(x).toFixed(1)).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(l).toFixed(1)}" cy="${Y(l).toFixed(1)}" r="4" fill="var(--acc)"/></svg>`}
 const niceStep=x=>{const p=10**Math.floor(Math.log10(x)),n=x/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p};
-function testChart(k,sel){const D=testDays(k),x=testTrend(k),W=340,H=190,L=38,R=16,T=26,B=26,vals=D.map(d=>d.v),band=x.band&&testDef(k)[3]?[x.band.v-testMarg(k,x.band.v),x.band.v+testMarg(k,x.band.v)]:null;
- let a=Math.min(...vals,...(band||[])),b=Math.max(...vals,...(band||[]));if(a===b){a--;b++}const min0=vals.every(v=>v>=0),q=niceStep((b-a)/3),step=['kneeR','kneeL','reach','wall','weight','waist'].includes(k)?q:Math.max(1,q);a=Math.floor(a/step)*step;if(min0)a=Math.max(0,a);b=Math.ceil(b/step)*step;
+function testChart(k,sel){const D=testDays(k),x=testTrend(k),W=340,H=190,L=38,R=16,T=26,B=26,vals=D.map(d=>d.v),band=x.band?[x.band.v-testMarg(k,x.band.v),x.band.v+testMarg(k,x.band.v)]:null;
+ let a=Math.min(...vals,...(band||[])),b=Math.max(...vals,...(band||[]));if(a===b){a--;b++}const min0=vals.every(v=>v>=0),q=niceStep((b-a)/3),step=['kneeR','kneeL','reach','wall','weight','waist','shoulder'].includes(k)?q:Math.max(1,q);a=Math.floor(a/step)*step;if(min0)a=Math.max(0,a);b=Math.ceil(b/step)*step;
  const t0=+parse(D[0].date),t1=+parse(D[D.length-1].date),X=d=>t1===t0?(L+W-R)/2:L+8+(parse(d.date)-t0)/(t1-t0)*(W-R-L-16),Y=v=>T+(b-Math.max(a,Math.min(b,v)))/(b-a)*(H-T-B),s=D[sel]||D[D.length-1],sx=X(s),tk=[];for(let v=a;v<=b+step/1e3;v+=step)tk.push(v);
  const lab=`${tVal(k,s.v)} · ${dm(s.date)}`,w=lab.length*6.6+14,lx=Math.max(L,Math.min(W-w-2,sx-w/2));
  return `<svg id="tchart" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;touch-action:manipulation" role="img" aria-label="${esc(testDef(k)[1])}: ${D.length} valores, de ${esc(tVal(k,D[0].v))} a ${esc(tVal(k,D[D.length-1].v))}">
@@ -1589,7 +1591,7 @@ function testChart(k,sel){const D=testDays(k),x=testTrend(k),W=340,H=190,L=38,R=
  ${D.map((d,i)=>{const l=i?(X(D[i-1])+X(d))/2:0,r=i<D.length-1?(X(d)+X(D[i+1]))/2:W;return `<rect x="${l.toFixed(1)}" y="0" width="${(r-l).toFixed(1)}" height="${H}" fill="transparent" data-act="tPt" data-v="${i}"/>`}).join('')}</svg>`}
 function testHistSheet(sh){const k=sh.k,t=testDef(k),A=testAll(k),x=testTrend(k),m=TMARG[k],falta=k==='hrRec'?(S.tests||[]).filter(r=>testVal(r,k)==null&&(num(r.v.hrEnd)!=null||num(r.v.hrAfter)!=null)):[];
  const src=m&&m[3]?` <a href="${PM(m[3][1])}" target="_blank" rel="noopener noreferrer">${m[3][0]}</a>`:'';
- return `<div class="modal"><div id="thist"><h2>${esc(t[1])}</h2>${x?`<p>${testState(k)}</p>${testChart(k,sh.i)}<p class="mu sm">Toca no gráfico para ver cada valor.${t[3]?(t[3]<0?' Aqui, mais baixo é melhor.':'')+(x.band?` Dentro da faixa clara (${fmtKg(testMarg(k,x.band.v))}${tUnit(t[2]).replace(/^\/5$/,' ponto')} para cada lado) a app não conta como mudança.`:''):' Este valor é só para acompanhares: a app não diz se é bom ou mau.'}</p>`:''}
+ return `<div class="modal"><div id="thist"><h2>${esc(t[1])}</h2>${x?`<p>${testState(k)}</p>${testChart(k,sh.i)}<p class="mu sm">Toca no gráfico para ver cada valor.${(t[3]<0?' Aqui, mais baixo é melhor.':'')+(x.band?` Dentro da faixa clara (${fmtKg(testMarg(k,x.band.v))}${tUnit(t[2]).replace(/^\/5$/,' ponto')} para cada lado) a app não conta como mudança.`:'')}${t[3]?'':' Este valor é só para acompanhares: a app não diz se é bom ou mau.'}${k==='shoulder'?' Pode subir com músculo ou com gordura: compara com o peso e a cintura.':''}</p>`:''}
  <h3>Todos os valores (${A.length})</h3>${[...A].reverse().map((a,i,R)=>{const p=R[i+1];return `<div class="sk"><span><b>${esc(tVal(k,a.v))}</b> <span class="mu sm">${fmt(a.date)}${k==='hrRec'?` · ${fmtKg(num(a.t.v.hrEnd))} → ${fmtKg(num(a.t.v.hrAfter))}`:''}</span></span><span class="row" style="flex-wrap:nowrap"><span class="sm mu">${p?tDelta(k,p.v,a.v):'primeiro'}</span><button class="ghost sm" data-act="testDel" data-v="${esc(a.id)}" data-k="${k}" aria-label="Apagar o valor de ${esc(fmt(a.date))}">Apagar</button></span></div>`}).join('')}
  ${falta.map(r=>`<div class="sk"><span class="sm">${fmt(r.date)}: só ${num(r.v.hrEnd)!=null?fmtKg(num(r.v.hrEnd))+' bpm logo a seguir':fmtKg(num(r.v.hrAfter))+' bpm 1 minuto depois'}. <span class="mu">Falta a outra pulsação para comparar.</span></span><button class="ghost sm" data-act="testDel" data-v="${esc(r.id)}" data-k="${k}">Apagar</button></div>`).join('')}
  <p class="mu sm">Os valores ficam sempre guardados. Só saem se apagares um que esteja errado.</p>

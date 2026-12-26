@@ -4,6 +4,7 @@
 - Cada teste compara-se com o valor anterior desse mesmo teste. Antes, comparavam-se só as duas últimas sessões de testes, e um teste feito noutro dia ficava sem comparação. No formulário aparece o último valor de cada teste, com a data.
 - Só conta como mudança o que passa a margem de cada teste; uma primeira descida fica por confirmar. Margens com fonte quando existe; as outras estão assinaladas como escolha da app.
 - Ajuste dos treinos: um teste que não melhora, ou que desce, dá prioridade aos exercícios ligados a ele (força e mobilidade) e, com objetivos definidos, pesa na escolha do treino do dia. "Porquê este treino" mostra os valores e o que mudou.
+- Medida nova: ombros (perímetro), em cm, com as instruções para medir com fita. Tem gráfico, histórico e margem, mas não mexe nos treinos: pode subir com músculo ou com gordura.
 - Valores com mais de 8 semanas deixam de contar para o ajuste. O esquema continua a ser o 1.
 - As fotografias da postura (1.20) continuam noutro ramo e não entram aqui.
 
