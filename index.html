@@ -344,7 +344,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.19',AKEY=KEY+'.auto';
+const APPV='1.21',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -1473,7 +1473,7 @@ const focusCat=f=>({forcaA:'forca',forcaB:'forca',mobilidade:'mob',condicao:'con
 const RPEL=['','Muito leve','Leve','Moderado','Algo difícil','Difícil','Difícil','Muito difícil','Muito difícil','Quase máximo','Máximo'];
 const fbOf=r=>r<=4?'facil':r>=8?'dificil':'ok';
 const fmtKg=x=>String(Math.round(x*10)/10).replace('.',',');
-const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.').replace(/^\s*[−–]\s*/,'-'));return isFinite(x)?x:null};
 function exRange(id){const m=/(\d+)\s*[–-]\s*(\d+)/.exec((EX[id]&&EX[id].rx)||'');return m?[+m[1],+m[2]]:[8,12]}
 function exUnit(id){return /\d\s*s\b/.test((EX[id]&&EX[id].rx)||'')?'s':'rep'}
 function exInc(id){const q=((EX[id]&&EX[id].eq)||'').toLowerCase();if(q.includes('caneleira')||q.includes('pulseira'))return 0.5;if(q.includes('halter'))return 1;if(q.includes('barra')&&!q.includes('eleva'))return 2.5;return 1}
@@ -1559,7 +1559,12 @@ function evoCards(){const L=S.tests||[],f=L[0],l=L[L.length-1];
  const rp=S.sessions.filter(s=>s.rpe).slice(-10);
  const ld=ws.length?`<div class="card"><h2>Carga de treino</h2><p class="mu sm">Esforço (1 a 10) × minutos, por semana. Subidas bruscas aumentam o risco de lesão e de cansaço.</p>${ws.map(w=>`<div class="row"><span class="mu sm" style="width:64px">${fmt(w).slice(0,6)}</span><div class="bar grow"><i style="width:${wk[w]/mx*100}%"></i></div><span class="sm">${wk[w]}</span></div>`).join('')}<p class="mu sm">Esforço médio dos últimos ${rp.length} treinos: <b>${fmtKg(rp.reduce((a,s)=>a+s.rpe,0)/rp.length)}</b>/10 · nível atual ${S.profile.level}/5.</p></div>`:'';
  return tt+postureCard()+ld+fz}
-function testsSheet(){const L=S.tests||[],l=L[L.length-1];return `<div class="modal"><div><h2>Testes de evolução</h2><p class="mu sm">Aquece 5 minutos antes. Faz os que conseguires; podes deixar campos vazios. Faz sempre da mesma forma para poderes comparar.</p>${TESTS.map(t=>`<label>${esc(t[1])} <span class="mu">(${t[2]})</span><input id="tv_${t[0]}" inputmode="decimal" placeholder="${l&&l.v[t[0]]!=null?'último: '+fmtKg(l.v[t[0]]):''}"><span class="mu sm" style="display:block;font-weight:400">${esc(t[4])}</span></label>`).join('')}<div class="row"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="testSave">Guardar testes</button></div></div></div>`}
+/* v1.21: o teclado numérico do iPhone não tem o sinal menos, por isso o sinal escolhe-se com um toque */
+const signChips=k=>`<div class="chips" id="sg_${k}" style="margin:0 0 12px"><button type="button" class="chip" data-act="sign" data-k="${k}" data-v="-" aria-pressed="false">− Não chego aos pés</button><button type="button" class="chip" data-act="sign" data-k="${k}" data-v="+" aria-pressed="false">+ Passo dos pés</button></div>`;
+function signSync(k){const x=$('tv_'+k).value.trim(),neg=/^[-−–]/.test(x),s=neg?'-':num(x)>0?'+':'';$('sg_'+k).querySelectorAll('.chip').forEach(c=>{const on=c.dataset.v===s;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}
+function signSet(k,s){const i=$('tv_'+k);i.value=(s==='-'?'-':'')+i.value.trim().replace(/^[-−–+]\s*/,'');i.focus();i.setSelectionRange(i.value.length,i.value.length);signSync(k)}
+document.addEventListener('input',e=>{const k=(e.target.id||'').slice(3);if(e.target.id==='tv_'+k&&$('sg_'+k))signSync(k)});
+function testsSheet(){const L=S.tests||[],l=L[L.length-1];return `<div class="modal"><div><h2>Testes de evolução</h2><p class="mu sm">Aquece 5 minutos antes. Faz os que conseguires; podes deixar campos vazios. Faz sempre da mesma forma para poderes comparar.</p>${TESTS.map(t=>`<label>${esc(t[1])} <span class="mu">(${t[2]})</span><input id="tv_${t[0]}" inputmode="decimal" placeholder="${l&&l.v[t[0]]!=null?'último: '+fmtKg(l.v[t[0]]):''}"><span class="mu sm" style="display:block;font-weight:400">${esc(t[4])}</span></label>${t[0]==='reach'?signChips(t[0]):''}`).join('')}<div class="row"><button data-act="closeSheet">Cancelar</button><button class="pri grow" data-act="testSave">Guardar testes</button></div></div></div>`}
 function fbSheet(sh){const chips=(k,opts)=>`<div class="chips" data-ck="${k}">${opts.map(([v,l])=>`<span class="chip ${String(sh[k])===String(v)?'on':''}" data-act="ck" data-k="${k}" data-v="${v}">${l}</span>`).join('')}</div>`;
  const exs=sh.exs||[],strength=exs.length>0,kick=sh.combo?sh.combo.some(x=>x.cat==='kick'||x.cat==='cond'):!strength&&sh.cat!=='mob';
  return `<div class="modal"><div><h2>Treino concluído 💪</h2><p class="mu">${esc(sh.title)}${/ min$/.test(sh.title||'')?'':' · '+sh.minutes+' min'}. Responde em 1 minuto: isto ajusta os próximos treinos.</p>
@@ -1668,6 +1673,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'testSnooze':{const d=new Date();d.setDate(d.getDate()+3);S.profile.testSnooze=ymd(d);save();render();toast('Lembro-te daqui a 3 dias');break}
  case 'skipTests':{ui.skipTests=true;render();break}
  case 'pzSave':{const sh=ui.sheet;S.posture=S.posture||[];S.posture.push({id:uid(),date:today(),view:sh.view,m:sh.m});save();ui.sheet=null;sheet();ui.tab='registo';render();toast('Avaliação guardada');break}
+ case 'sign':signSet(t.dataset.k,v);break;
  case 'testSave':{const shot=gameShot(),v={};let n=0;for(const t of TESTS){const x=num($('tv_'+t[0]).value);if(x!=null){v[t[0]]=x;n++}}if(!n){info('Sem valores','Preenche pelo menos um teste.');break}S.tests=S.tests||[];S.tests.push({id:uid(),date:today(),v});S.profile.testSnooze='';ui.skipTests=false;save();ui.sheet=null;sheet();ui.tab='registo';render();const x=celebrate(shot,{title:'Testes de evolução'});if(x!==null)toast('Testes guardados'+x);break}
  case 'runNew':runOpen();break;
  case 'runEdit':runOpen(v);break;

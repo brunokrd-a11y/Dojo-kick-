@@ -1,4 +1,9 @@
 # Registo de alterações
+## 1.21 — 26/12/2026
+- Teste "Sentado: chegar aos pés": o teclado numérico do iPhone não tem o sinal menos, por isso não dava para escrever valores negativos. Dois botões por baixo do campo, "− Não chego aos pés" e "+ Passo dos pés", põem o sinal.
+- O sinal menos tipográfico (−) também passa a ser aceite. O esquema continua a ser o 1.
+- A 1.20 (fotografias da postura) está noutro ramo e não entra aqui.
+
 ## 1.19 — 26/12/2026
 - Tempo para ver cada exercício novo: quando dois exercícios vinham seguidos sem descanso (aquecimento, passagem ao treino e alongamentos), a app passa a parar 15 segundos e mostra o nome, a figura e como se faz.
 - Nos descansos aparece já o exercício seguinte, em vez da figura de descanso. Se forem curtos, esticam na primeira vez que o exercício aparece; nas repetições mantêm-se.

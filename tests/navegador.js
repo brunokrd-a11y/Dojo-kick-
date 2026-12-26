@@ -220,6 +220,12 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   await p.selectOption('[data-act=prepSecs]', '30'); await p.reload(); assert.equal(await p.evaluate(() => { kwStart('rapido'); return R.steps[0].secs; }), 30); await p.evaluate(() => { stopRun(); runSteps(timerSteps({ prep: 10, round: 60, rest: 20, rounds: 2, warn: 10 }), { timerOnly: true }); }); assert.equal(await p.evaluate(() => R.steps.map((s) => s.secs).join()), '10,60,20,60'); assert.equal(await p.locator('[data-act=runMore]').count(), 0); await p.evaluate(() => stopRun());
   passo('a preparação mostra o exercício, dá mais tempo, não conta no registo e respeita a escolha');
 
+  p = await abrir({ [KEY]: JSON.stringify({ ...bons(2), tests: [{ id: 't0', date: '2026-11-20', v: { reach: -8 } }] }) }); const testes = () => p.evaluate(() => { ui.sheet = { type: 'tests' }; sheet(); }), sinal = (v) => p.click(`[data-act=sign][data-v="${v}"]`), ligado = () => p.locator('#sg_reach .on').allTextContents();
+  await testes(); assert.equal(await p.getAttribute('#tv_reach', 'placeholder'), 'último: -8'); await sinal('-'); await p.keyboard.type('5,5'); assert.equal(await p.inputValue('#tv_reach'), '-5,5'); assert.match((await ligado()).join(), /^− Não chego/);
+  await sinal('+'); assert.equal(await p.inputValue('#tv_reach'), '5,5'); assert.match((await ligado()).join(), /^\+ Passo/); await sinal('-'); await sinal('-'); assert.equal(await p.inputValue('#tv_reach'), '-5,5'); if (process.argv[5]) await p.screenshot({ path: process.argv[5] });
+  await p.click('[data-act=testSave]'); await p.reload(); assert.equal(await p.evaluate(() => S.tests.at(-1).v.reach), -5.5); await p.evaluate(() => { ui.sheet = null; sheet(); ui.tab = 'registo'; render(); }); assert.match(await p.textContent('#evo'), /Sentado: chegar aos pés-8-5,5 cm▲ 2,5/);
+  assert.equal(await p.evaluate(() => records(S).t_reach.f), '-5,5 cm'); assert.equal(await p.evaluate(() => num('−3')), -3); passo('o teste sentado aceita valores negativos sem a tecla menos');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
