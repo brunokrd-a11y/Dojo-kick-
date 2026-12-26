@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.32 — 27/12/2026
+- Um só treino por dia: sai o bloco final dos dias de kickboxing e de condição, que voltam a ser só isso. Os pontos a melhorar treinam-se nos dias de força e de mobilidade.
+- Para isso, quando os testes pedem força, o plano reserva 2 dias por semana, com 2 dias de intervalo e outro treino pelo meio (1 na preparação do exame, nenhum nas últimas 2 semanas). Se o 1.º objetivo é kickboxing, não leva mais força do que isso. Se os testes só pedem mobilidade, a regra é a mesma para a mobilidade. Na força, os alongamentos do fim começam pelos do plano.
+- O plano adapta-se ao que fica registado: qualquer treino, incluindo a aula na escola, conta como o desse dia. Se um dia falha ou se faz outro treino, os seguintes refazem-se, sem acumular.
+- No Hoje e em "O teu plano", a app diz o que mudou: o que estava previsto, o que foi feito e para quando passa.
+- O esquema continua a ser o 1. Campo novo e opcional `plano`: o que estava previsto, para comparar com o que foi registado.
+
 ## 1.31 — 27/12/2026
 - Um só plano: o plano de melhoria deixa de estar à parte. "O teu plano" (Registo) mostra os próximos 7 dias, cada um com o motivo, e os pontos a melhorar dos testes e da postura. Sai o botão "Treinar o plano": esses exercícios vêm agora nos treinos de cada dia. Os treinos já registados ficam.
 - Kickboxing e condição: primeiro a técnica, com a exigência de sempre, e no fim um bloco para os pontos a melhorar (cerca de um quarto do tempo, de 3 a 12 minutos). O treino não fica mais longo. Força e mobilidade continuam a dar prioridade a esses exercícios.
