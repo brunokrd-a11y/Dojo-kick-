@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.19 — 26/12/2026
+- Tempo para ver cada exercício novo: quando dois exercícios vinham seguidos sem descanso (aquecimento, passagem ao treino e alongamentos), a app passa a parar 15 segundos e mostra o nome, a figura e como se faz.
+- Nos descansos aparece já o exercício seguinte, em vez da figura de descanso. Se forem curtos, esticam na primeira vez que o exercício aparece; nas repetições mantêm-se.
+- Botões "Começar já" e "+15 s". A voz diz o que vem a seguir. O tempo escolhe-se em Mais (5 a 30 segundos).
+- No simulacro do exame são 5 segundos. O temporizador livre não muda.
+- O treino fica registado com a mesma duração de antes. O esquema continua a ser o 1: `profile.prepSecs`.
+
 ## 1.17 — 26/12/2026
 - Ver os exercícios de um treino sem o começar: no treino de hoje, no próximo treino, nos dois treinos seguidos e nas aulas guiadas (completa e curta). A lista junta as séries do mesmo exercício e tem aquecimento, treino e calma.
 - Tocar num exercício mostra o movimento e as indicações, e voltar leva ao mesmo sítio da lista.

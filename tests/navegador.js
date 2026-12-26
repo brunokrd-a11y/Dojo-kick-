@@ -204,6 +204,22 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   for (const t of ['hoje', 'timer', 'aulas']) { await p.evaluate((t) => { ui.sheet = null; sheet(); ui.tab = t; render(); }, t); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t); assert.ok(!/undefined|NaN/.test(await p.textContent('#app'))); }
   for (const l of await p.evaluate(() => AULAS.map((l) => l.id))) { await p.evaluate((v) => { ui.sheet = { type: 'les', id: v }; sheet(); }, l); assert.ok(await p.evaluate(() => { const m = document.querySelector('.modal>div'); return m.scrollWidth <= m.clientWidth && !/undefined|NaN/.test(m.textContent); }), l); } passo('programa concluído, registo desconhecido e todas as fichas sem falhas');
 
+  p = await abrir({ [KEY]: JSON.stringify(bons(2)) });
+  const pr = await p.evaluate(() => {
+    const mas = [], ve = (st, q) => { const w = withPrep(st), ver = new Set(), act = (l) => l.filter((s) => s.kind !== 'prep' && s.kind !== 'rest'), nome = (s) => s.label.replace(/ · lado (direito|esquerdo)$| \(2\.ª vez\)$/, ''); let ult = null;
+      if (JSON.stringify(act(w)) !== JSON.stringify(act(st))) mas.push(q + ' mudou exercícios');
+      w.forEach((s, i) => { if (s.kind === 'prep' || s.kind === 'rest') return; const g = w[i - 1], n = nome(s), pausa = g && (g.kind === 'prep' || g.kind === 'rest'); if (!s.img) mas.push(q + ' sem figura ' + n); if (n !== ult && !pausa) mas.push(q + ' sem pausa ' + n); if (!ver.has(n) && !(pausa && g.secs >= 15)) mas.push(q + ' pausa curta ' + n); ver.add(n); ult = n; }); };
+    for (const w of KW) ve(buildKick(w.id), w.id); for (const f in FOCUSNAME) for (const m of [5, 20, 45]) ve(buildWorkout(m, f, 2, () => 0), f + m); for (const l of AULAS) for (const c of [0, 1]) ve(buildLesson(l.id, c), l.id + c); ve(buildCombo(['maos', 'forcaA'], [15, 15], 2, KITALL).steps, 'dois');
+    return mas; });
+  assert.deepEqual(pr, []); passo('em todos os treinos há pelo menos 15 s para ver cada exercício novo');
+  const lab = () => p.textContent('#run .lab'), kind = () => p.evaluate(() => R.steps[R.idx].kind), falta = () => p.evaluate(() => (R.paused ? R.remMs : R.stepEnd - Date.now()) / 1000);
+  await p.evaluate(() => kwStart('rapido')); const l1 = await lab(); assert.match(await p.textContent('#run'), /a seguir:/); assert.ok(await falta() > 13); await p.click('[data-act=runMore]'); assert.ok(await falta() > 28);
+  await p.click('[data-act=runPause]'); await p.click('[data-act=runMore]'); assert.ok(await falta() > 43); await p.click('[data-act=runHow]'); await p.click('[data-act=sheetClose]'); await p.click('text=Começar já'); assert.equal(await lab(), l1); assert.equal(await kind(), 'warm');
+  await p.click('[data-act=runSkip]'); assert.equal(await kind(), 'prep'); await p.evaluate(() => { R.stepEnd = Date.now() - 1; tick(); }); assert.equal(await kind(), 'work'); await p.click('[data-act=runSkip]'); assert.equal(await kind(), 'rest'); assert.ok(await p.locator('#run .fig').isVisible());
+  const minut = await p.evaluate(() => { const x = Math.round(sumSecs(buildKick('rapido')) / 60); finishRun(); return x; }); await p.click('[data-act=runFinish]'); assert.equal(await p.evaluate(() => ui.sheet.minutes), minut); await p.evaluate(() => { ui.sheet = null; sheet(); ui.tab = 'mais'; render(); });
+  await p.selectOption('[data-act=prepSecs]', '30'); await p.reload(); assert.equal(await p.evaluate(() => { kwStart('rapido'); return R.steps[0].secs; }), 30); await p.evaluate(() => { stopRun(); runSteps(timerSteps({ prep: 10, round: 60, rest: 20, rounds: 2, warn: 10 }), { timerOnly: true }); }); assert.equal(await p.evaluate(() => R.steps.map((s) => s.secs).join()), '10,60,20,60'); assert.equal(await p.locator('[data-act=runMore]').count(), 0); await p.evaluate(() => stopRun());
+  passo('a preparação mostra o exercício, dá mais tempo, não conta no registo e respeita a escolha');
+
   p = await abrir({ [KEY]: JSON.stringify(bons(2)) }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
   srv.closeAllConnections(); await new Promise((r) => srv.close(r)); await p.reload(); assert.equal(await p.evaluate(() => S.sessions.length), 2); passo('abre sem rede com os registos');
   assert.deepEqual(erros, []); passo('nenhum erro de código em todos os percursos'); await b.close();
