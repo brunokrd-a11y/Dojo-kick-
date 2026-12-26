@@ -1,4 +1,11 @@
 # Registo de alterações
+## 1.19 — 26/12/2026
+- Tempo para ver cada exercício novo: quando dois exercícios vinham seguidos sem descanso (aquecimento, passagem ao treino e alongamentos), a app passa a parar 15 segundos e mostra o nome, a figura e como se faz.
+- Nos descansos aparece já o exercício seguinte, em vez da figura de descanso. Se forem curtos, esticam na primeira vez que o exercício aparece; nas repetições mantêm-se.
+- Botões "Começar já" e "+15 s". A voz diz o que vem a seguir. O tempo escolhe-se em Mais (5 a 30 segundos).
+- No simulacro do exame são 5 segundos. O temporizador livre não muda.
+- O treino fica registado com a mesma duração de antes. O esquema continua a ser o 1: `profile.prepSecs`.
+
 ## 1.18 — 26/12/2026
 - Fotografias da avaliação postural: ficam guardadas no aparelho, com histórico por data e vista. Dá para escolher a data da foto, para não a guardar, e para juntar a foto a avaliações antigas, que só tinham números.
 - Comparar duas datas lado a lado, com o corpo do mesmo tamanho nas duas, com ou sem linhas, e a mudança de cada medida.
