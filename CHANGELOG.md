@@ -1,4 +1,13 @@
 # Registo de alterações
+## 1.30 — 26/12/2026
+- Treinos de kickboxing e de condição mais exigentes. Até aqui o nível só mudava a duração dos rounds: as técnicas eram as mesmas para toda a gente.
+- Três níveis de exigência: Base (como antes), Exigente e Muito exigente. Nos dois últimos, o 1.º round consolida a base em movimento (com 3 rounds ou menos, a base fica no aquecimento), os seguintes são combinações e o último alterna ritmo técnico com esforço a fundo.
+- Durante esses rounds, o ecrã, um sinal e a voz dizem quando é "A fundo" e quando é "Ritmo técnico".
+- Em automático, a app decide pelo cinto, pela experiência registada (12 treinos ou aulas) e pelo nível. Cinto branco e quem está a começar ficam na Base. Escolhe-se em Hoje › Ajustar ou no próximo treino, e fica guardado.
+- Travões: com muitas dores, dor forte no último treino ou indicação para falar com o médico fica na Base; depois de um treino muito duro baixa um nível.
+- Lista do exame: as técnicas passam a acabar dentro de combinações, menos nas 2 semanas antes do exame.
+- As aulas guiadas e a lista de treinos ficam iguais. O esquema continua a ser o 1: `profile.exig`.
+
 ## 1.29 — 26/12/2026
 - Cargas acertadas à força de cada um: a app calcula o peso seguinte a partir do último registo (peso, repetições e quantas sobravam). Sobe no máximo cerca de 10%, ou o halter ou disco seguinte; baixa quando ficaste abaixo; recomeça mais leve depois de 28 dias parado e usa metade com muitas dores.
 - Objetivos "Força" e "Golpes mais fortes": os exercícios principais com peso passam a 5 a 8 repetições, mas só depois de 4 treinos registados desse exercício em pelo menos 3 semanas.

@@ -75,6 +75,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;border-radiu
 button.linha{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin:12px 0;font-weight:500}.linha .grow{min-width:0}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}button.kpi{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;font-weight:500;overflow-wrap:anywhere}.kpi .v,.sem .v{font-size:26px;font-weight:850;line-height:1.15}.kpi .v small,.sem .v small{font-size:14px;font-weight:600;color:var(--mu)}.kpi .bar{height:6px;margin:7px 0 6px}.kpi .sm:last-child{margin-top:auto}
 .sem{display:flex;gap:10px}.sem>div{flex:1;min-width:0}
+.fase{display:inline-block;margin:4px 0 8px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.fase.duro{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 </style></head><body><div id="novaV" role="status"></div><main id="app"></main><nav id="nav"></nav><div id="run" aria-live="polite"></div><div id="modal"></div><div id="dlg"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fgHalo"><stop offset="0" stop-color="var(--acc)" stop-opacity=".34"/><stop offset=".6" stop-color="var(--acc)" stop-opacity=".1"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient><linearGradient id="fgFloor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3a42"/><stop offset="1" stop-color="#17171b"/></linearGradient><linearGradient id="fgBag"><stop offset="0" stop-color="#4a4e59"/><stop offset=".45" stop-color="#2d3038"/><stop offset="1" stop-color="#15161a"/></linearGradient><linearGradient id="fgSteel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#dfe3ea"/><stop offset="1" stop-color="#6d727c"/></linearGradient></defs></svg>
 <script>
 'use strict';
@@ -107,6 +108,36 @@ const DRILLS={
  combos:[['Jab, reverso e circular','Termina a combinação com a guarda alta e a anca equilibrada.'],['Jab e low-kick','Distrai com o jab; o low-kick sai com a anca.'],['Reverso, gancho e circular baixo','Encadeia sem pausas; respira em cada golpe.'],['Frontal para entrar + jab e reverso','O frontal gere a distância; segue logo com as mãos.'],['Esquiva, gancho e low-kick','Esquiva para fora e contra-ataca em duas armas.'],['Sequência livre de 6 golpes','Escolhe 6 golpes e repete-os cada vez mais limpos.']],
  condicao:[['Corda: saltos básicos','Saltos baixos na ponta dos pés; são os pulsos que rodam a corda, cotovelos junto ao corpo.'],['Shadow de ritmo contínuo','Combinações simples sem parar; respira a cada golpe.'],['Corda: corrida no lugar','Alterna os pés como se corresses; ritmo que consigas manter.'],['Flexões e agachamentos (alternar 20 s)','Técnica primeiro: para antes de perder a forma.'],['Corda: 10 s rápido, 20 s calmo','Acelera a fundo 10 s e recupera 20 s, até ao fim do round.'],['Joelhadas no ar e prancha (alternar 20 s)','Joelhadas com o tronco direito; prancha com o corpo em linha.']],
  mobilidade:[['Mobilidade de anca (círculos e 90/90)','Amplitude confortável; respira.'],['Alongar posteriores da coxa e glúteos','Dor aguda nunca; 30 s por perna.'],['Mobilidade de ombros e coluna torácica','Movimentos lentos, sem forçar.'],['Respiração e relaxamento','Inspira 4 s, expira 6 s; relaxa a mandíbula.']]};
+/* v1.30: exigência dos treinos de kickboxing e de condição. Em "Exigente" e "Muito exigente" o 1.º round consolida a base em movimento,
+   os do meio são combinações e o último alterna ritmo técnico com esforço a fundo. [nome, indicação, figura]. As sequências são da app, só com técnicas até ao cinto verde */
+const EXG=['Automática','Base','Exigente','Muito exigente'],DUROS={
+ maos:{base:['Base em movimento: jab, reverso e saída','A técnica de sempre, mas nunca parado: bate, sai em ângulo e volta à guarda.','reverse'],
+  2:[['Jab duplo, reverso, gancho e reverso','5 golpes seguidos. O segundo jab entra com um passo; acaba com a guarda alta.','cross'],['Reverso ao tronco e gancho à cara','Jab, reverso ao tronco e gancho à cara. Desce com as pernas, não com as costas.','reverse'],['Esquiva, uppercut, gancho e reverso','Esquiva a fletir as pernas e responde logo com 3 golpes.','upper'],['Reverso, gancho, reverso e sai em ângulo','Depois do último golpe não fiques à frente: dá um passo para o lado.','cross'],['Troca de ritmo: 2 lentos, 4 rápidos','2 golpes a estudar e 4 a explodir. Mãos soltas entre combinações.','jab'],['Jab, reverso, uppercut e cotovelo em gancho','Da distância longa para a curta. O cotovelo é só no ar.','crossElbow']],
+  3:[['6 golpes: jab, reverso, gancho, uppercut, gancho, reverso','Roda a anca em todos. Se a guarda cair, abranda e volta a subir.','cross'],['Escada de golpes: 2, 3, 4, 5 e 6','Acrescenta um golpe em cada combinação e volta ao início, sem parar.','series'],['Combinação, esquiva e nova combinação','3 golpes, esquiva, 4 golpes. Sai em ângulo no fim.','defence'],['Tronco e cara sem parar','2 golpes ao tronco e 2 à cara, sempre a descer com as pernas.','reverse'],['4 golpes rápidos e 1 agachamento','Agacha com a guarda alta e sobe já a bater.','upper'],['Entra com jab duplo, 4 golpes e sai','Muda de lado de saída em cada repetição.','jab']],
+  fim:['Mãos a fundo','Golpes retos rápidos quando a app disser “A fundo”. No ar, não estiques o cotovelo até ao fim.','cross']},
+ pernas:{base:['Base em movimento: frontal e circular','Alterna as pernas e recolhe sempre antes de pousar. Dá um passo entre pontapés.','front'],
+  2:[['Jab, reverso e circular de trás','As mãos abrem caminho; a anca roda toda no pontapé. Troca de lado a meio do round.','round'],['Low-kick e circular com a mesma perna','Baixo, pousa e sai logo ao tronco. Troca de perna a cada 4.','low'],['Frontal, pousa à frente e circular','O frontal ganha distância e o circular sai da outra perna.','front'],['Low-kick, reverso e joelhada','Termina perto: puxa a anca para a frente na joelhada.','knees'],['Lateral e back kick','Olha sobre o ombro antes de rodar. Equilíbrio primeiro, força depois.','side'],['Troca de guarda e circular','Troca rápida dos pés e a perna sai logo.','round']],
+  3:[['3 pontapés seguidos: low-kick, circular e frontal','Pousa em guarda entre cada um. Troca de lado a cada série.','round'],['5 circulares seguidos em cada perna','Mesma altura do primeiro ao quinto. Se baixar, faz menos e limpos.','round'],['Reverso, gancho, low-kick e joelhada','Mãos e pernas sem pausa; acaba em guarda.','low'],['Agachamento e frontal','Agacha, sobe e sai o frontal. Alterna as pernas.','front'],['Lateral, back kick e reverso','Roda com controlo e fecha com a mão.','back'],['Circular lento e 2 rápidos','1 lento a segurar em cima, 2 a explodir. Troca de perna.','round']],
+  fim:['Pontapés a fundo','Circulares alternados quando a app disser “A fundo”. Mantém o pé de apoio a rodar.','round']},
+ defesa:{base:['Base em movimento: bloqueio, esquiva e passo','Bloqueia, esquiva e sai do sítio. Cotovelos fechados.','defence'],
+  2:[['Esquiva, reverso e gancho','Responde assim que acabas a esquiva.','defence'],['Parada, reverso e low-kick','Desvia com a mão aberta e responde em cima e em baixo.','low'],['Bloqueio de pontapé e 3 golpes','Levanta a canela, pousa e responde com 3 mãos.','defence'],['Recua, trava e contra-ataca','Dois passos atrás, para de repente e entra com jab e reverso.','cross'],['2 esquivas e 3 golpes','Uma para cada lado, sempre com as pernas.','upper'],['Sai em ângulo e circular','Passo para o lado e o pontapé sai do novo ângulo.','round']],
+  3:[['3 defesas seguidas e 4 golpes','Bloqueio, esquiva, parada e resposta sem pausa.','defence'],['Ataca, defende e volta a atacar','3 golpes, esquiva, 3 golpes e sai em ângulo.','series'],['Bloqueio de pontapé, reverso, gancho e circular','Pousa a perna que bloqueou e responde logo.','round'],['Esquiva baixa, uppercut, gancho e joelhada','Desce com as pernas e sobe a bater.','knees'],['Pressão: 3 passos à frente a bater','Um golpe por passo, sem cruzar os pés; volta atrás a bloquear.','spar'],['Recua 2 passos, frontal e reverso','O frontal trava e a mão fecha.','front']],
+  fim:['Defesa e resposta a fundo','Quando a app disser “A fundo”: esquiva e 3 golpes, sem parar.','defence']},
+ combos:{base:['Base em movimento: jab, reverso e circular','Limpo, com um passo de saída no fim de cada combinação.','round'],
+  2:[['Jab, reverso, gancho e low-kick','4 armas sem pausa. O low-kick sai da rotação do gancho.','low'],['Frontal, jab, reverso e circular','O frontal abre a distância para as mãos.','front'],['Reverso, gancho, circular e volta à guarda','Troca de lado a meio do round.','round'],['Esquiva, uppercut, gancho e joelhada','Da defesa para a curta distância.','knees'],['Combinação de 5 e sai em ângulo','Escolhe 5 golpes, com pelo menos 1 pontapé.','series'],['Low-kick, reverso, gancho e circular','Baixo, cima, cima, tronco.','low']],
+  3:[['7 golpes: 4 de mãos, 2 pontapés e 1 joelhada','Escolhe a ordem e repete até sair igual do primeiro ao último.','series'],['Jab, reverso, low-kick, reverso e circular','A mão volta a sair logo depois do primeiro pontapé.','round'],['Combinação, esquiva e nova combinação','3 golpes, esquiva, 3 golpes a acabar em pontapé.','defence'],['Escada: 2, 3, 4, 5 e 6 golpes','Cada degrau acaba com um pontapé.','series'],['Frontal, reverso, gancho, low-kick e joelhada','Da distância longa para a curta.','front'],['Combate no ar: entra, pontua e sai','Nunca duas combinações iguais seguidas.','spar']],
+  fim:['Combinações a fundo','Mãos e pernas sem parar quando a app disser “A fundo”.','spar']},
+ condicao:{base:['Corda ou saltitos em ritmo certo','Encontra o ritmo: ainda consegues dizer frases curtas.','rope'],
+  2:[['Combinações de 4 golpes sem parar','Ritmo constante do princípio ao fim do round.','cross'],['Flexões e agachamentos (20 s de cada)','Sem pausa na troca. Para antes de perder a forma.','pushup'],['Corda: corrida no lugar','Joelhos um pouco mais altos do que o normal.','rope'],['Joelhadas alternadas e reversos','10 joelhadas, 10 golpes de mãos.','knees'],['Prancha e shadow (20 s de cada)','Prancha com o corpo em linha; levanta-te já em guarda.','plank']],
+  3:[['4 golpes rápidos e 1 agachamento','Guarda alta em baixo e sobe a bater.','upper'],['Corda rápida','Saltos baixos, pulsos soltos.','rope'],['Flexões, prancha e joelhadas (15 s de cada)','Muda sem descansar; se a forma cair, apoia os joelhos nas flexões.','pushup'],['Circulares alternados sem parar','Mesma altura do princípio ao fim.','round'],['Shadow com troca de ritmo','Tudo o que sabes, sem baixar as mãos.','spar']],
+  fim:['Último round a fundo','Mãos e joelhadas quando a app disser “A fundo”.','knees']}};
+/* dentro do round: [segundos, o que fazer], a repetir */
+const FTEC='Ritmo técnico',FDUR='A fundo',FASEX={2:[[20,FTEC],[10,FDUR]],3:[[10,FTEC],[10,FDUR]]};
+const faseTxt=f=>`Repete: ${f.map(([n,t])=>n+' s '+(t===FDUR?'a fundo':'em ritmo técnico')).join(', ')}. `;
+/* a fase em que se está, a contar do início do round */
+function faseDe(s,rem){if(!s.f)return null;const c=s.f.reduce((a,x)=>a+x[0],0),t=Math.max(0,Math.min(s.secs-.01,s.secs-rem));let k=t%c,i=0;while(k>=s.f[i][0])k-=s.f[i++][0];return {i:Math.floor(t/c)*s.f.length+i,t:s.f[i][1],left:Math.min(s.f[i][0]-k,s.secs-t)}}
+/* com 3 rounds ou menos, a base fica no aquecimento (golpes leves), para caberem mais combinações */
+function duroDrills(focus,x,n){const D=DUROS[focus],M=rot(D[x],weekIdx()*2),out=n>3?[D.base]:[];for(let i=0,m=n-1-out.length;i<m;i++){const d=M[i%M.length];out.push(x===3&&i%2?[...d,FASEX[2]]:d)}out.push([...D.fim,FASEX[x]]);return out}
 const FOCUSNAME={forcaA:'Força A (corpo inteiro)',forcaB:'Força B (corpo inteiro)',mobilidade:'Mobilidade e flexibilidade',maos:'Mãos',pernas:'Pernas e pontapés',defesa:'Defesa e deslocamentos',combos:'Combinações',condicao:'Condição física',exame:'Preparação do exame'};
 const LVL={1:{r:60,rest:30},2:{r:90,rest:30},3:{r:120,rest:30},4:{r:150,rest:30},5:{r:180,rest:45}};
 
@@ -336,6 +367,20 @@ function kwList(){const cat=ui.cat||'kick',C=CATS.find(c=>c[0]===cat),f=S.favs||
 function kwStart(id){const w=KW.find(x=>x.id===id),steps=buildKick(id);ui.sheet=null;sheet();runSteps(steps,{title:w.n+' · '+Math.round(sumSecs(steps)/60)+' min',warn:w.type?0:10,level:curLevel(),cat:catOf(w)[0],onDone:()=>{}});R.meta.steps=steps}
 function examTarget(){const t=nextBelt(S.profile.belt);return ORDER.includes(t)?t:'verde'}
 function buildWorkout(mins,focus,level,statusOf,kit=kitOn(today())){return swapRope(buildDay(mins,focus,level,statusOf,kit),kit)}
+/* v1.30: o que a pessoa escolheu ou, em automático, o que o cinto, a experiência registada e o nível permitem. Os travões passam à frente da escolha */
+const exigFoco=f=>!!DUROS[f]||f==='exame';
+function exigOf(){const p=S.profile,ref=BDAY?ymd(BDAY):today(),esc_=[1,2,3].includes(p.exig)?p.exig:0,no=t=>({n:1,trava:t});
+ if(saudeR()==='medico')return no('Fica no nível base até falares com o médico, por causa das perguntas de saúde.');
+ if(muitasDores())return no('Fica no nível base porque marcaste muitas dores no corpo nos testes.');
+ const l=S.sessions.filter(s=>s.date<=ref).sort((a,b)=>a.date.localeCompare(b.date)).pop(),d=l?dayGap(l.date,ref):99;
+ if(l&&l.pain==='forte'&&d<=2)return no('Fica no nível base porque registaste dor forte no último treino.');
+ const exp=S.sessions.length+S.classes.length+(+p.prevClasses||0),auto=p.belt==='branco'||exp<12||p.level<2?1:p.level>=4?3:2;
+ let n=esc_||auto,trava='';if(l&&d<=1&&(l.rpe||0)>=8&&n>1){n--;trava=`Baixa um nível porque o último treino foi muito duro (esforço ${l.rpe}/10).`}
+ if(!BDAY)n=Math.max(1,Math.min(3,n+ui.energy));return {n,trava,auto:!esc_}}
+function exigBox(){const v=[1,2,3].includes(S.profile.exig)?S.profile.exig:0,x=exigOf();
+ return `<h3>Exigência</h3><div class="chips" id="exig">${EXG.map((l,i)=>`<button class="chip ${v===i?'on':''}" data-act="exig" data-v="${i}" aria-pressed="${v===i}">${l}</button>`).join('')}</div><p class="mu sm">${['','Uma técnica ou sequência curta por round, com calma.','Primeiro a base em movimento, depois combinações de 3 a 5 golpes e um último round com 10 s a fundo em cada 30.','Primeiro a base em movimento, depois combinações mais longas, com partes a fundo, e um último round com metade do tempo a fundo.'][x.n]}${v?'':` Agora está em “${EXG[x.n]}”.`}${x.trava?' '+esc(x.trava):''} Vale para os treinos de kickboxing e de condição física, e fica guardado.</p>`}
+function exigWhy(r,f){if(!exigFoco(f))return '';const old=BDAY;if(r&&r.date&&r.date!==today())BDAY=parse(r.date);let x;try{x=exigOf()}finally{BDAY=old}if(x.n<2&&!x.trava)return '';
+ return `<h4>Exigência: ${EXG[x.n].toLowerCase()}</h4><p>${x.trava?esc(x.trava)+' ':''}${x.n<2?'':(x.auto?'A app subiu a exigência pelo teu cinto, pelos treinos e aulas que já tens e pelo teu nível. ':'')+`${f==='exame'?'Cada técnica começa limpa e acaba a ritmo.':'A base fica no início; o resto junta combinações e esforço a fundo.'} A prática deve ser difícil na medida do que já sabes fazer; é uma ideia aceite, ainda pouco testada no desporto (<a href="${PM(15130871)}" target="_blank" rel="noopener noreferrer">Guadagnoli 2004</a>, <a href="${PM(40568842)}" target="_blank" rel="noopener noreferrer">Thomas 2025</a>). Em pugilistas experientes, séries curtas de socos a fundo, 3 vezes por semana durante 4 semanas, melhoraram a força e o ritmo dos socos (<a href="${PM(28800004)}" target="_blank" rel="noopener noreferrer">Kamandulis 2018</a>, só 18 atletas, no saco). As combinações e os tempos são escolha da app.`}</p>`}
 function buildDay(mins,focus,level,statusOf,kit){
  if(focus==='forcaA'||focus==='forcaB')return buildStrength(mins,focus==='forcaA'?'A':'B',Math.max(1,Math.min(5,level)),kit);
  if(focus==='mobilidade')return buildMobility(mins,level,kit);
@@ -347,16 +392,17 @@ function buildDay(mins,focus,level,statusOf,kit){
  const steps=[{kind:'prep',secs:prep,label:'Prepara-te',cue:'Guarda alta, pés à largura dos ombros. Respira.'}];
  const nw=warm>=120?4:3;const wsec=Math.floor(warm/nw);
  const WR=warmSet(nw);for(let i=0;i<nw;i++)steps.push({kind:'warm',secs:i===nw-1?warm-wsec*(nw-1):wsec,label:WR[i][0],cue:WR[i][1]});
- let drills;
+ let drills;const xg=exigFoco(focus)?exigOf().n:1;
  if(focus==='exame'){const weak=examList(examTarget()).filter(x=>x.g!=='o'&&(statusOf(x.id)||0)<3).sort((a,b)=>(statusOf(a.id)||0)-(statusOf(b.id)||0));
-  drills=(weak.length?weak:examList(examTarget()).filter(x=>x.g!=='o')).map(x=>[x.name,'Treina com calma e depois sobe o ritmo. Foco numa execução limpa.'])}
+  drills=(weak.length?weak:examList(examTarget()).filter(x=>x.g!=='o')).map(x=>[x.name,xg>1&&(planPhase(S,BDAY?ymd(BDAY):today())||{}).k!=='afinar'?(xg>2?'Começa limpo, junta-a a uma combinação de 4 golpes e faz os últimos 20 s a fundo.':'Primeira metade limpa e devagar; na segunda, usa-a dentro de uma combinação de 3 golpes, a ritmo.'):'Treina com calma e depois sobe o ritmo. Foco numa execução limpa.'])}
+ else if(xg>1)drills=duroDrills(focus,xg,n);
  else drills=rot(DRILLS[focus]||DRILLS.combos,weekIdx()*2);
  let lastRound=n;
- for(let i=0;i<n;i++){const d=drills[i%drills.length];steps.push({kind:'work',secs:R,label:d[0],cue:d[1],round:i+1,rounds:n});if(i<n-1)steps.push({kind:'rest',secs:rest,label:'Descanso',cue:'Respira fundo; bebe água; solta os ombros.'})}
+ for(let i=0;i<n;i++){const d=drills[i%drills.length];steps.push({kind:'work',secs:R,label:d[0],cue:(d[3]?faseTxt(d[3]):'')+d[1],round:i+1,rounds:n,...(d[2]?{img:d[2]}:{}),...(d[3]?{f:d[3]}:{})});if(i<n-1)steps.push({kind:'rest',secs:rest,label:'Descanso',cue:'Respira fundo; bebe água; solta os ombros.'})}
  let sum=steps.reduce((a,s)=>a+s.secs,0)+cool;const extra=total-sum;
  const nc=2;const csec=Math.floor((cool+extra)/nc);
  for(let i=0;i<nc;i++)steps.push({kind:'cool',secs:i===nc-1?cool+extra-csec*(nc-1):csec,label:COOL[i][0],cue:COOL[i][1]});
- steps.forEach(s=>{s.img=imgFor(s.label,s.kind)});return steps;
+ steps.forEach(s=>{s.img=s.img||imgFor(s.label,s.kind)});return steps;
 }
 const sumSecs=s=>s.reduce((a,x)=>a+x.secs,0);
 /* ====== Estado ====== */
@@ -364,9 +410,9 @@ const KEY='dojo.kick.v1';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
-const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
+const DEF=()=>({v:1,profile:{belt:'laranja',beltDate:'',level:2,goal:4,longDay:6,longMins:30,sound:'sino',voice:true,theme:'laranja',themeSet:false,easy:0,hard:0,lastBackup:'',strMins:20,mobMins:15,prevClasses:0,goals:[],avail:null,kit:null,kitDay:{},exig:0,testSnooze:'',examDate:'',prepSecs:15},sessions:[],classes:[],skills:{},presets:[],videos:[],links:{},loads:{},favs:[],classVids:[],exlog:{},tests:[],posture:[],game:{}});
 let S=DEF();
-const APPV='1.29',AKEY=KEY+'.auto';
+const APPV='1.30',AKEY=KEY+'.auto';
 /* DADOS:INICIO — sem ecrã nem localStorage, para se poder testar em tests/dados.test.js */
 const ESQ=1;
 /* MIGS[n] converte dados do esquema n para o n+1. Ao mudar a forma dos dados: subir ESQ e o v de DEF, juntar a conversão e um teste. */
@@ -1047,14 +1093,15 @@ function planDay(off){const date=addDays(today(),off),g=parse(date).getDay();
  const focus=dayFocus(parse(date)),c=focusCat(focus),l=S.sessions.filter(x=>sesCat(x)===c&&x.date<date).map(x=>x.date).sort().pop(),d=l?Math.round((parse(date)-parse(l))/864e5):0;
  return {date,focus,mins:legacyMins(g),why:[`É o treino de ${DAYN[g].toLowerCase()} no teu plano semanal.`,...(d>1?[`O último de ${({kick:'kickboxing',forca:'força',mob:'mobilidade',cond:'condição física'})[c]} foi ${d} dias antes.`]:[])]}}
 function whyPlan(r,focus){const c=focusCat(focus),F=planPhase(S,r&&r.date),sc=F&&F.k==='afinar'&&c!=='mob'?CIENCIA.afinar:r&&r.rec?CIENCIA.rec:CIENCIA[c],nb=nextBelt(S.profile.belt);
- return `<div class="why sm"><b>Porquê este treino</b>${r&&r.why&&r.why.length?`<h4>Para ti, agora</h4><ul>${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${goalWhy(r,focus)}${testWhy(r,focus)}
+ return `<div class="why sm"><b>Porquê este treino</b>${r&&r.why&&r.why.length?`<h4>Para ti, agora</h4><ul>${r.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${goalWhy(r,focus)}${testWhy(r,focus)}${exigWhy(r,focus)}
  <h4>No plano maior</h4><p>${F?`Fase de ${esc(F.name.toLowerCase())}${F.wk?`, semana ${F.wk.w} de ${F.wk.of}`:''}, rumo ao cinto ${esc(beltName(nb).toLowerCase())}. ${esc(PAPEL[c][F.k])}`:esc(PAPEL[c].base)+(nb?' Indica a data do último exame no separador Cinto para a app o situar no caminho até ao próximo cinto.':'')}</p>
  ${kitWhy(kitOn(r&&r.date||today()),c)}<h4>O que diz a ciência</h4><p>${esc(sc[0])} <span class="mu">${esc(sc[1])}: ${sc[2].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(', ')}.</span></p></div>`}
 function nextTraining(){for(let o=1;o<=7;o++){const r=planDay(o);if(!r.rest)return {o,r}}return null}
 const nextWhen=n=>n.o===1?'Amanhã':DAYN[parse(n.r.date).getDay()];
 const nextTitle=n=>`${nextWhen(n)}: ${esc(FOCUSNAME[n.r.focus])}, ${n.r.mins} min`;
 function nextRow(){const n=nextTraining();if(!n)return '';return `<button class="linha" id="nextUp" data-act="nextOpen"><i class="thumb" style="width:46px;height:46px">${figSVG((CATS.find(c=>c[0]===focusCat(n.r.focus))||CATS[0])[2],true)}</i><span class="grow"><span class="mu sm">${n.o>1?'Amanhã é descanso. Próximo treino':'A seguir'}</span><br><b>${nextTitle(n)}</b></span><span class="mu" aria-hidden="true">›</span></button>`}
-function nextSheet(){const n=nextTraining();if(!n)return '';return `<div class="modal"><div id="nextSh"><div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextTitle(n)}</h2>${kitBtn(n.r.date)}<button class="wide" data-act="prevOpen" data-v="seg">Ver os exercícios</button>${whyPlan(n.r,n.r.focus)}<button class="ghost wide" data-act="sheetClose" style="margin-top:12px">Fechar</button></div></div>`}
+function exigNext(n){const o=BDAY;BDAY=parse(n.r.date);try{return exigBox()}finally{BDAY=o}}
+function nextSheet(){const n=nextTraining();if(!n)return '';return `<div class="modal"><div id="nextSh"><div class="mu sm">${n.o>1?'Amanhã é descanso no teu plano. Próximo treino':'A seguir'}</div><h2 style="margin-top:4px">${nextTitle(n)}</h2>${kitBtn(n.r.date)}${exigFoco(n.r.focus)?exigNext(n):''}<button class="wide" data-act="prevOpen" data-v="seg">Ver os exercícios</button>${whyPlan(n.r,n.r.focus)}<button class="ghost wide" data-act="sheetClose" style="margin-top:12px">Fechar</button></div></div>`}
 const mesAno=d=>parse(d).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
 function planCard(){const F=planPhase(S),nb=nextBelt(S.profile.belt);if(!nb)return '';
  if(!F)return '';
@@ -1074,7 +1121,7 @@ function vToday(){
  <p class="mu sm">Se sentires dor aguda, para. Isto não substitui o teu treinador nem avaliação médica.</p>`}
 const whyDet=(r,f)=>`<details class="sm" style="margin-top:14px"><summary>Porquê este treino</summary>${whyPlan(r,f)}</details>`;
 function dayInfo(){const mins=curMins(),focus=curFocus(),works=buildWorkout(mins,focus,curLevel(),statusOf).filter(s=>s.kind==='work'),nEx=new Set(works.map(w=>w.ex)).size;
- return {mins,focus,img:works[0]?works[0].img:'guard',t:`${mins} min · ${works[0]&&works[0].set?`${nEx} exercícios`:focus==='mobilidade'?plural(nEx,'posição','posições'):`${plural(works.length,'round','rounds')} de ${mmss(works[0]?.secs||0)}`} · nível ${curLevel()}/5`}}
+ return {mins,focus,img:works[0]?works[0].img:'guard',t:`${mins} min · ${works[0]&&works[0].set?`${nEx} exercícios`:focus==='mobilidade'?plural(nEx,'posição','posições'):`${plural(works.length,'round','rounds')} de ${mmss(works[0]?.secs||0)}`} · nível ${curLevel()}/5${exigFoco(focus)&&exigOf().n>1?' · '+EXG[exigOf().n].toLowerCase():''}`}}
 function heroDay(rec,done){const p=S.profile,D=dayInfo(),r=!ui.focus&&ui.mins==null?planDay(0):null,isLong=!goalsMode()&&new Date().getDay()===p.longDay,kit=kitOn(today());
  return `<div class="hero"><div class="coach">${esc(coachLine(S))}</div>
  <div class="htop" style="margin:12px 0"><div><span class="mu sm">${rec&&rec.rest?'Dia de descanso':isLong?'Treino longo de hoje':'Treino de hoje'}</span><h2>${esc(FOCUSNAME[D.focus])}</h2><span class="mu sm">${D.t}${kitFull(kit)?'':' · '+esc(kitName(kit))}</span></div><div class="fig">${figAnim(D.img)}</div></div>
@@ -1090,6 +1137,7 @@ function adjSheet(){const D=dayInfo(),{mins,focus}=D,mud=ui.focus||ui.mins!=null
  return `<div class="modal"><div id="adj"><h2>Ajustar o treino de hoje</h2><p class="mu sm"><b>${esc(FOCUSNAME[focus])}</b> · ${D.t}</p>
  <h3>Tempo</h3><div class="chips">${[5,10,15,20,30,45,60].map(m=>ch(mins===m,'mins',m,m+' min')).join('')}</div>
  <h3>Foco</h3><div class="chips">${Object.keys(FOCUSNAME).map(f=>ch(focus===f,'focus',f,esc(FOCUSNAME[f]))).join('')}</div>
+ ${exigBox()}
  <h3>Como te sentes?</h3><div class="chips">${[[-1,'Cansado'],[0,'Normal'],[1,'Em forma']].map(([v,l])=>ch(ui.energy===v,'energy',v,l)).join('')}</div>
  <h3>Material</h3>${kitBtn(today())}
  <p class="mu sm">${focus.startsWith('forca')?'Força: supersets de 2 exercícios, 30 s entre eles e 60–90 s entre séries.':'Descanso entre rounds: '+LVL[curLevel()].rest+' s.'} Se tiveres pouco tempo, escolhe 5 min: conta como dia ativo.</p>
@@ -1545,14 +1593,16 @@ function tick(){if(!R||!R.running||R.paused)return;const now=Date.now();
  while(now>=R.stepEnd){if(R.idx>=R.steps.length-1){finishRun();return}R.idx++;beginStep(now,false)}
  const s=R.steps[R.idx],rem=(R.stepEnd-now)/1000;
  if(s.kind==='work'&&R.warn>0&&s.secs>=R.warn*2&&!R.warned&&rem<=R.warn){R.warned=true;warnSound()}
+ const fz=faseDe(s,rem);if(fz&&R.fz!==R.idx+'|'+fz.i){R.fz=R.idx+'|'+fz.i;beep();if(rem>2)say(fz.t,fz.i===0)}
  if((s.kind==='prep'||s.kind==='rest')&&rem<=3.05){const k=Math.ceil(rem);if(k!==R.beeped&&k>=1){R.beeped=k;beep()}}
  drawRun()}
 function finishRun(){R.running=false;R.done=true;clearInterval(tickH);releaseScreen();EV.push('done');endSound();say('Treino concluído');drawRun();if(R.meta.onDone)R.meta.onDone()}
 function stopRun(){clearInterval(tickH);runKey=null;releaseScreen();const m=R&&R.meta;R=null;try{speechSynthesis.cancel()}catch(e){}$('run').className='';$('run').innerHTML='';return m}
 let runKey=null;
+function faseDraw(s,rem){const e=$('rfase'),z=e&&faseDe(s,rem);if(z){e.textContent=z.t+' · '+Math.ceil(z.left)+' s';e.classList.toggle('duro',z.t===FDUR)}}
 function drawRun(){const el=$('run');if(!R){el.className='';runKey=null;return}const s=R.steps[Math.min(R.idx,R.steps.length-1)];
  const rem=R.paused?R.remMs/1000:(R.stepEnd-Date.now())/1000,key=R.done?'done':R.idx+'|'+(R.paused?1:0);
- if(key===runKey){const b=$('rbig');if(b)b.textContent=mmss(rem);return}
+ if(key===runKey){const b=$('rbig');if(b)b.textContent=mmss(rem);faseDraw(s,rem);return}
  runKey=key;
  if(R.done){el.className='show ph-done';el.innerHTML=`<div><h1 style="margin-top:40px">Concluído ✓</h1><p>${esc(R.meta.title||'')}</p></div><div></div><div><button class="pri wide" data-act="runFinish">Continuar</button></div>`;return}
  const total=R.steps.length,nx=runNext(),v=nx||s,after=R.steps[R.idx+1],nextS=nx?null:after&&after.kind==='prep'?R.steps[R.idx+2]:after,isSet=s.kind==='work'&&s.set;
@@ -1561,8 +1611,8 @@ function drawRun(){const el=$('run');if(!R){el.className='';runKey=null;return}c
  const sg=v.set&&v.ex?exSuggest(v.ex):null;const ld=sg?`<p class="sm sug" style="margin:2px 0">🎯 ${esc(sg.t)}</p>`:v.ex&&S.loads&&S.loads[v.ex]?`<p class="sm" style="margin:2px 0">Última carga: <b>${esc(fmtKg(S.loads[v.ex].kg))} kg</b></p>`:v.set&&EX[v.ex]&&EX[v.ex].load?`<p class="sm sug" style="margin:2px 0">🎯 ${esc(exPrimeira(v.ex))}</p>`:'';
  el.className='show ph-'+s.kind;
  el.innerHTML=`<div><div class="row" style="justify-content:space-between;padding-top:10px"><span>${esc(R.meta.title||'')}</span><span>${R.idx+1}/${total}</span></div></div>
- <div><div class="mu" style="font-size:20px">${esc(roundTxt)}${nx?' · a seguir:':''}</div><div class="big${nx?' sml':''}" id="rbig">${mmss(rem)}</div><div class="lab">${esc(v.label)}${nx&&nx.set&&nx.sets>1?` <span class="mu sm">série ${nx.set}/${nx.sets}</span>`:''}</div>${how?`<ol class="how">${how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<div class="cue">${esc(v.cue||'')}</div>`}${ld}${v.img?`<div class="fig">${figAnim(v.img)}</div>`:''}<div class="row" style="justify-content:center">${v.img||v.ex?`<button class="ghost sm" data-act="runHow">ⓘ Como fazer e vídeos</button>`:''}${nx?`<button class="ghost sm" data-act="runMore">+15 s</button>`:''}</div>${tip?`<p class="mu sm">${esc(tip)}</p>`:''}${nextS?`<p class="mu sm">A seguir: ${esc(nextS.label)} (${mmss(nextS.secs)})</p>`:''}</div>
- <div class="row"><button class="ghost grow" data-act="runSkip">${isSet?'Feito ✓':nx?'Começar já':'Saltar'}</button><button class="pri grow" data-act="runPause">${R.paused?'Retomar':'Pausa'}</button><button class="red grow" data-act="runStop">Parar</button></div>`}
+ <div><div class="mu" style="font-size:20px">${esc(roundTxt)}${nx?' · a seguir:':''}</div><div class="big${nx?' sml':''}" id="rbig">${mmss(rem)}</div>${s.f?'<div class="fase" id="rfase"></div>':''}<div class="lab">${esc(v.label)}${nx&&nx.set&&nx.sets>1?` <span class="mu sm">série ${nx.set}/${nx.sets}</span>`:''}</div>${how?`<ol class="how">${how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<div class="cue">${esc(v.cue||'')}</div>`}${ld}${v.img?`<div class="fig">${figAnim(v.img)}</div>`:''}<div class="row" style="justify-content:center">${v.img||v.ex?`<button class="ghost sm" data-act="runHow">ⓘ Como fazer e vídeos</button>`:''}${nx?`<button class="ghost sm" data-act="runMore">+15 s</button>`:''}</div>${tip?`<p class="mu sm">${esc(tip)}</p>`:''}${nextS?`<p class="mu sm">A seguir: ${esc(nextS.label)} (${mmss(nextS.secs)})</p>`:''}</div>
+ <div class="row"><button class="ghost grow" data-act="runSkip">${isSet?'Feito ✓':nx?'Começar já':'Saltar'}</button><button class="pri grow" data-act="runPause">${R.paused?'Retomar':'Pausa'}</button><button class="red grow" data-act="runStop">Parar</button></div>`;faseDraw(s,rem)}
 function pauseToggle(){if(!R||R.done)return;if(!R.paused){R.remMs=Math.max(0,R.stepEnd-Date.now());R.paused=true}else{R.stepEnd=Date.now()+R.remMs;R.paused=false}drawRun()}
 function skipStep(){if(!R||R.done)return;const now=Date.now();if(R.idx>=R.steps.length-1){finishRun();return}R.idx++;R.paused=false;R.stepEnd=now;beginStep(now,false);drawRun()}
 /* ====== Ações ====== */
@@ -1983,6 +2033,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  case 'tab':ui.tab=v;ui.sheet=null;sheet();render();window.scrollTo(0,0);break;
  case 'mins':ui.mins=Number(v);adjDraw();break;
  case 'focus':ui.focus=v;adjDraw();break;
+ case 'exig':S.profile.exig=Number(v);save();adjDraw();break;
  case 'energy':ui.energy=Number(v);adjDraw();break;
  case 'adjReset':ui.mins=ui.focus=null;ui.energy=0;adjDraw();break;
  case 'adjOpen':ui.sheet={type:'adj'};sheet();break;
@@ -2017,7 +2068,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
    /* o nível só conta uma vez; o 2.º entra no registo sem voltar a mexer nele */
    addSession({...x,feedback:fbOf(sh.rpe)});S.sessions.push({id:uid(),date:today(),minutes:y.minutes,title:y.title,feedback:fbOf(sh.rpe),note,...y.extra});save()}
   else addSession({minutes:sh.minutes,title:sh.title,feedback:fbOf(sh.rpe),note,extra});const lv1=S.profile.level;
-  ui.sheet=null;sheet();ui.tab='hoje';render();window.scrollTo(0,0);celebrate(shot,{always:true,title:sh.title,line:lv1>lv0?`Os próximos treinos sobem para o nível ${lv1}/5.`:lv1<lv0?`Os próximos treinos vão ser mais leves (nível ${lv1}/5).`:''});break}
+  ui.sheet=null;sheet();ui.tab='hoje';render();window.scrollTo(0,0);celebrate(shot,{always:true,title:sh.title,line:lv1>lv0?`Os próximos treinos sobem para o nível ${lv1}/5.`:lv1<lv0?`Os próximos treinos vão ser mais leves (nível ${lv1}/5).`:sh.rpe<=4&&(sh.cat==='kick'||sh.cat==='cond')&&!sh.les&&exigOf().n<3&&!exigOf().trava?'Foi leve? Sobe a exigência em Hoje › Ajustar.':''});break}
  case 'tests':{ui.sheet={type:'tests'};sheet();break}
  case 'closeSheet':{ui.sheet=null;sheet();break}
  case 'goalsEdit':{const p=S.profile;ui.sheet={type:'goals',g:[...(p.goals||[])],av:[0,1,2,3,4,5,6].map(availOf)};sheet();break}

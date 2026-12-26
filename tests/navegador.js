@@ -372,6 +372,28 @@ let passos = 0; const passo = (t) => { passos++; console.log('ok ' + passos + ' 
   await p.evaluate(() => { S.exlog = {}; (ui.sheet = { type: 'tech', id: 'row' }, sheet()); }); assert.match(await p.textContent('#cargaBox'), /Primeira vez/); await p.evaluate(() => (ui.sheet = { type: 'tech', id: 'copen' }, sheet())); assert.equal(await p.locator('#cargaBox').count(), 0); if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/copen.png' });
   passo('a carga sugerida parte do registo de cada um, com limites, e a prevenção de lesões entra só quando deve');
 
+  // v1.30: exigência dos treinos de kickboxing
+  p = await abrir({ [KEY]: JSON.stringify({ ...bons(3), profile: { ...bons().profile, level: 2, prevClasses: 17, saude: { d: '2026-12-01', r: 'ok' } } }) });
+  const xg = await p.evaluate(() => {
+    const o = {}, P = S.profile, X = () => exigOf().n, T = (f, m, x) => { P.exig = x; return buildWorkout(m, f, 2, () => 0, KITALL); }, W = (st) => st.filter((s) => s.kind === 'work');
+    P.exig = 0; o.auto = X(); P.level = 4; o.nivel4 = X(); P.level = 1; o.nivel1 = X(); P.level = 2; P.belt = 'branco'; o.branco = X(); P.belt = 'laranja'; P.prevClasses = 0; o.novo = X(); P.prevClasses = 17;
+    ui.energy = 1; o.forma = X(); ui.energy = -1; o.cansado = X(); ui.energy = 0; P.exig = 3; o.escolha = X();
+    P.saude.r = 'medico'; o.medico = X(); P.saude.r = 'ok'; S.tests = [{ id: 'a', date: today(), v: { aches: 5 } }]; o.dores = X(); S.tests = [];
+    const ses = (d, e) => S.sessions.push({ id: 'z', date: addDays(today(), -d), minutes: 20, title: 'Z', ...e }); ses(1, { rpe: 9 }); o.duro = X(); S.sessions.pop(); ses(2, { pain: 'forte' }); o.dor = X(); S.sessions.pop();
+    o.maus = []; for (const f of ['maos', 'pernas', 'defesa', 'combos', 'condicao', 'exame']) for (const m of [5, 10, 15, 20, 30, 45, 60]) for (const x of [2, 3]) for (const l of [1, 5]) { P.exig = x; const st = buildWorkout(m, f, l, () => 0, KITALL); if (Math.abs(sumSecs(st) - m * 60) > 1 && m > 5 || st.some((s) => !(s.secs > 0) || !s.label || !s.img || !IMG[s.img]) || (f !== 'exame' && !W(st).pop().f)) o.maus.push([f, m, x, l]); }
+    for (const f in DUROS) for (const x of [2, 3]) for (const d of [DUROS[f].base, ...DUROS[f][x], DUROS[f].fim]) if (d.length !== 3 || !IMG[d[2]]) o.maus.push(d);
+    o.base = W(T('maos', 20, 1)).map((s) => s.label); o.ex = W(T('maos', 20, 2)).map((s) => s.label); o.mx = W(T('maos', 20, 3)); o.mxF = o.mx.filter((s) => s.f).length; o.curto = W(T('maos', 10, 2))[0].label; o.semCorda = buildWorkout(20, 'condicao', 2, () => 0, []).some((s) => s.img === 'rope');
+    const s = { secs: 60, f: FASEX[2] }; o.fases = [60, 41, 39, 31, 29, 1].map((r) => faseDe(s, r).t); P.exig = 0; return o; });
+  assert.deepEqual([xg.auto, xg.nivel4, xg.nivel1, xg.branco, xg.novo], [2, 3, 1, 1, 1]); assert.deepEqual([xg.forma, xg.cansado, xg.escolha, xg.medico, xg.dores, xg.duro, xg.dor], [3, 1, 3, 1, 1, 2, 1]);
+  assert.deepEqual(xg.maus, []); assert.ok(!xg.base.some((l) => xg.ex.includes(l))); assert.match(xg.ex[0], /^Base em movimento/); assert.equal(xg.ex.at(-1), 'Mãos a fundo'); assert.ok(xg.mxF >= 2); assert.ok(!/^Base/.test(xg.curto)); assert.equal(xg.semCorda, false);
+  const [Tc, Fd] = ['Ritmo técnico', 'A fundo']; assert.deepEqual(xg.fases, [Tc, Tc, Fd, Fd, Tc, Fd]); passo('a exigência sobe com o cinto e a experiência, baixa quando há dores ou cansaço, e a duração mantém-se');
+  await p.evaluate(() => { ui.tab = 'hoje'; ui.focus = 'maos'; ui.mins = 20; render(); }); assert.match(await p.textContent('.hero .htop'), /nível 2\/5 · exigente/); await p.click('[data-act=adjOpen]'); await p.click('#exig [data-v="3"]'); assert.equal(JSON.parse(await ler(p)).profile.exig, 3); assert.match(await p.textContent('.hero .htop'), /muito exigente/);
+  if (process.env.ECRAS) { await p.locator('#exig').evaluate((e) => e.previousElementSibling.scrollIntoView()); await p.screenshot({ path: process.env.ECRAS + '/exigencia.png' }); }
+  await p.click('#exig [data-v="2"]'); await p.click('#adj [data-act=closeSheet]'); assert.match(await p.textContent('.hero .why'), /Exigência: exigente.*Kamandulis 2018/); await p.click('.hero [data-act=prevOpen]'); if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/maos.png' }); assert.match(await p.textContent('#prev'), /Mãos a fundo.*Repete: 20 s em ritmo técnico, 10 s a fundo/);
+  await p.click('#prev [data-act=startWorkout]'); await p.evaluate(() => { R.idx = R.steps.findIndex((s) => s.f); R.stepEnd = Date.now(); beginStep(Date.now(), true); drawRun(); }); assert.match(await p.textContent('#rfase'), /^Ritmo técnico · (20|19) s$/);
+  await p.evaluate(() => { R.stepEnd -= 21000; tick(); }); assert.match(await p.textContent('#rfase.duro'), /^A fundo · \d s$/); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && EV.at(-1) === 'beep')); if (process.env.ECRAS) await p.screenshot({ path: process.env.ECRAS + '/afundo.png' }); await p.evaluate(() => { stopRun(); render(); });
+  passo('escolhe-se a exigência, fica guardada, e o ecrã diz quando é a fundo');
+
   // v1.25: sem "capture", o iPhone deixa escolher entre câmara, fotos e ficheiros
   p = await abrir({ [KEY]: JSON.stringify(bons()) }); await p.click('nav button[data-v=mais]'); assert.equal(await p.getAttribute('#vidfile', 'accept'), 'video/*,image/*'); assert.ok(!/<input[^>]*\scapture\b/.test(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')));
   if (process.env.ECRAS) { await p.locator('#vidfile').evaluate((e) => e.closest('.card').scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.ECRAS + '/video.png' }); }
